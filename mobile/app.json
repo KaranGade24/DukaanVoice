@@ -4,7 +4,7 @@
     "slug": "DukaanVoice",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/Icon.png",
     "scheme": "dukaanvoice",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -39,9 +39,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#F4FAF7",
+          "image": "./assets/images/Icon.png",
+          "imageWidth": 200
         }
       ],
       "expo-secure-store",
