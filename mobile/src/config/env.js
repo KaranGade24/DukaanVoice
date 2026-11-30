@@ -4,10 +4,12 @@ const configuredUrl = process.env.EXPO_PUBLIC_API_URL;
 const expoHost =
   Constants.expoConfig?.hostUri?.split(":")[0] ||
   Constants.expoGoConfig?.debuggerHost?.split(":")[0];
-const webHost =
+const rawWebHost =
   typeof window !== "undefined" && window.location?.hostname
     ? window.location.hostname
     : null;
+const webHost =
+  rawWebHost && rawWebHost !== "dukaanvoice.local" ? rawWebHost : null;
 const fallbackUrl = expoHost
   ? `http://${expoHost}:5000/api`
   : webHost

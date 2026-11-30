@@ -5,7 +5,6 @@ import {
   Pressable,
   ScrollView,
   Text,
-  useWindowDimensions,
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -24,7 +23,6 @@ import { validateLogin, normalizeEmail } from "../../utils/authValidation";
 import theme from "../../constants/theme";
 
 export default function LoginScreen() {
-  const { height } = useWindowDimensions();
   const { t } = useTranslation();
   const router = useRouter();
   const { login } = useAuth();
@@ -70,7 +68,7 @@ export default function LoginScreen() {
   };
   return (
     <KeyboardAvoidingView
-      style={{ height: height - 56 }}
+      style={{ flex: 1, backgroundColor: "#F0FDF3" }}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 20}
     >
