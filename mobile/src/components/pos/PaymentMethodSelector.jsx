@@ -20,8 +20,10 @@ export default function PaymentMethodSelector({
             disabled={disabled}
             onPress={() => onChange(method)}
             className={clsx(
-              "pos-payment-chip",
-              selected && "pos-payment-chip-selected",
+              "min-h-9.5 justify-center rounded-[10px] border px-3 py-1.5",
+              selected
+                ? "border-primary bg-surface-mint"
+                : "border-border bg-white",
               disabled && "opacity-50",
             )}
           >

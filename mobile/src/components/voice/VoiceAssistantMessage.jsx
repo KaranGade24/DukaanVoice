@@ -18,6 +18,125 @@ const movementLabels = {
 const formatQuantity = (value) =>
   Number.isInteger(Number(value)) ? String(Number(value)) : String(value);
 
+function renderInlineMarkdown(text) {
+  const parts = String(text || "").split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts
+    .filter((part) => part.length > 0)
+    .map((part, index) => {
+      if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+        return (
+          <Text key={index} className="font-semibold text-text-primary">
+            {part.slice(2, -2)}
+          </Text>
+        );
+      }
+      if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+        return (
+          <Text
+            key={index}
+            className="rounded bg-surface-subtle px-1 font-medium text-primary"
+          >
+            {part.slice(1, -1)}
+          </Text>
+        );
+      }
+      return part;
+    });
+}
+
+function FormattedAssistantText({ content }) {
+  const rawLines = String(content || "").split("\n");
+  const blocks = [];
+  let lastWasBlank = false;
+
+  rawLines.forEach((rawLine) => {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      if (blocks.length > 0 && !lastWasBlank) {
+        blocks.push({ type: "spacer" });
+        lastWasBlank = true;
+      }
+      return;
+    }
+    lastWasBlank = false;
+
+    const headingMatch = trimmed.match(/^#{1,3}\s+(.*)$/);
+    if (headingMatch) {
+      blocks.push({ type: "heading", text: headingMatch[1] });
+      return;
+    }
+
+    const bulletMatch = trimmed.match(/^[-*•]\s+(.*)$/);
+    if (bulletMatch) {
+      blocks.push({ type: "bullet", text: bulletMatch[1] });
+      return;
+    }
+
+    const numberedMatch = trimmed.match(/^(\d+[.)])\s+(.*)$/);
+    if (numberedMatch) {
+      blocks.push({
+        type: "numbered",
+        marker: numberedMatch[1],
+        text: numberedMatch[2],
+      });
+      return;
+    }
+
+    blocks.push({ type: "paragraph", text: trimmed });
+  });
+
+  if (blocks.length && blocks[blocks.length - 1].type === "spacer") {
+    blocks.pop();
+  }
+
+  return (
+    <View className="gap-1.5">
+      {blocks.map((block, index) => {
+        if (block.type === "spacer") {
+          return <View key={index} className="h-1" />;
+        }
+        if (block.type === "heading") {
+          return (
+            <Text
+              key={index}
+              className="text-sm font-bold leading-5 text-text-primary"
+            >
+              {renderInlineMarkdown(block.text)}
+            </Text>
+          );
+        }
+        if (block.type === "bullet") {
+          return (
+            <View key={index} className="flex-row items-start gap-2 pl-1">
+              <View className="mt-2 h-1.5 w-1.5 rounded-full bg-primary" />
+              <Text className="flex-1 text-sm leading-5 text-text-primary">
+                {renderInlineMarkdown(block.text)}
+              </Text>
+            </View>
+          );
+        }
+        if (block.type === "numbered") {
+          return (
+            <View key={index} className="flex-row items-start gap-1.5 pl-0.5">
+              <Text className="min-w-4.5 text-sm font-semibold leading-5 text-primary">
+                {block.marker}
+              </Text>
+              <Text className="flex-1 text-sm leading-5 text-text-primary">
+                {renderInlineMarkdown(block.text)}
+              </Text>
+            </View>
+          );
+        }
+        return (
+          <Text key={index} className="text-sm leading-5 text-text-primary">
+            {renderInlineMarkdown(block.text)}
+          </Text>
+        );
+      })}
+    </View>
+  );
+}
+
 export default function VoiceAssistantMessage({
   content,
   t,
@@ -30,7 +149,7 @@ export default function VoiceAssistantMessage({
     return (
       <View className="gap-2">
         {content && !structuredHistory ? (
-          <Text className="text-sm leading-5 text-text-primary">{content}</Text>
+          <FormattedAssistantText content={content} />
         ) : null}
         <ToolResultRenderer results={toolResults} />
       </View>
@@ -52,9 +171,7 @@ export default function VoiceAssistantMessage({
     .filter(Boolean);
 
   if (!rows.length) {
-    return (
-      <Text className="text-sm leading-5 text-text-primary">{content}</Text>
-    );
+    return <FormattedAssistantText content={content} />;
   }
 
   const heading = lines.find(

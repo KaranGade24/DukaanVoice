@@ -56,7 +56,7 @@ export default function BillLineItem({
           onChangeText={onQuantityChange}
           keyboardType="decimal-pad"
           accessibilityLabel={t("pos.quantity")}
-          className="min-h-10 min-w-18 rounded-lg border border-border bg-white px-2.25 text-text-primary"
+          className="min-h-9.5 min-w-18 rounded-lg border border-border bg-surface-subtle px-2.5 text-center text-sm font-semibold text-text-primary"
         />
       )}
       {onAdjust ? (

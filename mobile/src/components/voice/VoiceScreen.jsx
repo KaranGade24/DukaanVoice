@@ -420,8 +420,8 @@ export default function VoiceScreen() {
               key={index}
               className={
                 item.role === "user"
-                  ? "my-1.25 max-w-[90%] self-end rounded-card bg-surface-mint p-3"
-                  : "my-1.25 w-full self-start rounded-card border border-border bg-white p-3.5"
+                  ? "my-1.25 max-w-[90%] self-end rounded-2xl border border-border-primary bg-surface-mint px-3.5 py-2.5"
+                  : "my-1.25 w-full self-start rounded-2xl border border-border bg-white p-3.5"
               }
             >
               {item.role === "assistant" ? (

@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, Text, TextInput, View } from "react-native";
+import { clsx } from "clsx";
 import theme from "../../constants/theme";
 import BillLineItem from "../pos/BillLineItem";
 import PaymentMethodSelector from "../pos/PaymentMethodSelector";
@@ -30,25 +31,65 @@ export default function VoiceDraftEditor({
   const paymentMethod = draft.billingPreview?.paymentMethod || "CASH";
   const receivedDisabled = busy || paymentMethod === "UDHAR";
   const needsUdharCustomer = paymentMethod === "UDHAR" && !draft.customer?.id;
+  const subtotal = draft.cart.reduce(
+    (sum, line) => sum + Number(line.sellingPrice) * Number(line.quantity || 0),
+    0,
+  );
+  const unitCount = draft.cart.reduce(
+    (sum, line) => sum + Number(line.quantity || 0),
+    0,
+  );
+  const discountNumber = Number(discount);
+  const discountValid =
+    discount === "" ||
+    (Number.isFinite(discountNumber) &&
+      discountNumber >= 0 &&
+      discountNumber <= subtotal);
+  const receivedNumber = Number(received);
+  const receivedValid =
+    paymentMethod === "UDHAR" ||
+    received === "" ||
+    (Number.isFinite(receivedNumber) && receivedNumber >= 0);
 
   return (
-    <View className="voice-confirmation-card">
-      <Text className="voice-draft-title">{t("home.voiceReviewBill")}</Text>
+    <View className="my-2.5 rounded-2xl border border-border bg-white p-3.5 shadow-sm">
+      <View className="mb-2 flex-row items-center justify-between gap-2">
+        <View className="min-w-0 flex-1 flex-row items-center gap-2">
+          <MaterialCommunityIcons
+            name="basket-outline"
+            size={20}
+            color={theme.colors.primary}
+          />
+          <Text
+            numberOfLines={1}
+            className="text-[15px] font-semibold text-text-primary"
+          >
+            {t("home.voiceReviewBill")}
+          </Text>
+          <Text className="rounded-[7px] bg-surface-mint px-1.75 py-0.75 text-[11px] font-semibold text-primary">
+            {draft.cart.length} · {unitCount} {t("pos.units")}
+          </Text>
+        </View>
+      </View>
 
       <Pressable
         accessibilityRole="button"
         disabled={busy}
         onPress={onOpenCustomerPicker}
-        className={`min-h-11 flex-row items-center justify-between gap-2 rounded-xl border px-3 py-2 ${
+        className={clsx(
+          "mb-2 min-h-12 flex-row items-center justify-between gap-2 rounded-xl border px-3 py-2",
           needsUdharCustomer
             ? "border-[#D97706] bg-warning-bg"
-            : "border-border bg-white"
-        }`}
+            : draft.customer?.id
+              ? "border-border-primary bg-surface-mint"
+              : "border-border bg-surface-subtle",
+          busy && "opacity-60",
+        )}
       >
         <View className="min-w-0 flex-1 flex-row items-center gap-2">
           <MaterialCommunityIcons
             name="account-outline"
-            size={18}
+            size={20}
             color={needsUdharCustomer ? "#B45309" : theme.colors.primary}
           />
           <View className="min-w-0 flex-1">
@@ -56,15 +97,15 @@ export default function VoiceDraftEditor({
               numberOfLines={1}
               className="text-xs font-semibold text-text-primary"
             >
-              {draft.customer?.name
-                ? `${t("pos.customer")}: ${draft.customer.name}`
-                : t("pos.walkIn")}
+              {draft.customer?.name ? draft.customer.name : t("pos.walkIn")}
             </Text>
-            {needsUdharCustomer ? (
-              <Text className="text-[11px] text-[#B45309]">
-                {t("pos.selectCustomerForUdhar")}
-              </Text>
-            ) : null}
+            <Text numberOfLines={1} className="text-[11px] text-text-secondary">
+              {needsUdharCustomer
+                ? t("pos.selectCustomerForUdhar")
+                : draft.customer?.name
+                  ? `${draft.customer.phone ? `${draft.customer.phone} · ` : ""}${t("pos.outstanding")}: ${money(draft.customer.outstandingBalance || 0)}`
+                  : t("pos.selectCustomer")}
+            </Text>
           </View>
         </View>
         <Text className="text-xs font-bold text-primary">
@@ -74,52 +115,67 @@ export default function VoiceDraftEditor({
         </Text>
       </Pressable>
 
-      {draft.cart.map((line) => (
-        <BillLineItem
-          key={String(line.productId)}
-          product={{
-            ...line,
-            id: String(line.productId),
-            quantity: line.stock,
-          }}
-          quantity={line.quantity}
-          subtotal={Number(line.sellingPrice) * Number(line.quantity)}
-          onQuantityChange={(value) => onQuantityChange(line.productId, value)}
-          t={t}
-        />
-      ))}
-
-      <View className="voice-draft-row">
-        <Text className="voice-draft-note">{t("pos.subtotal")}</Text>
-        <Text className="voice-draft-note">
-          {money(
-            draft.cart.reduce(
-              (sum, line) =>
-                sum + Number(line.sellingPrice) * Number(line.quantity),
-              0,
-            ),
-          )}
-        </Text>
+      <View>
+        {draft.cart.map((line, index) => (
+          <View key={String(line.productId)}>
+            <BillLineItem
+              product={{
+                ...line,
+                id: String(line.productId),
+                quantity: line.stock,
+              }}
+              quantity={line.quantity}
+              subtotal={Number(line.sellingPrice) * Number(line.quantity || 0)}
+              onQuantityChange={(value) =>
+                onQuantityChange(line.productId, value)
+              }
+              t={t}
+            />
+            {index < draft.cart.length - 1 ? (
+              <View className="h-px bg-border" />
+            ) : null}
+          </View>
+        ))}
       </View>
 
-      <View className="voice-draft-row">
-        <Text className="voice-draft-note">{t("pos.discount")}</Text>
+      <View className="my-2 h-px bg-border" />
+
+      <View className="flex-row items-center justify-between gap-2.5 py-1.25">
+        <Text className="text-xs font-medium text-text-secondary">
+          {t("pos.subtotal")}
+        </Text>
+        <Text className="text-sm text-text-primary">{money(subtotal)}</Text>
+      </View>
+
+      <View className="flex-row items-center justify-between gap-2.5 py-1.25">
+        <Text className="text-xs font-medium text-text-secondary">
+          {t("pos.discount")}
+        </Text>
         <TextInput
           value={discount}
           onChangeText={onDiscountChange}
           selectTextOnFocus
           keyboardType="decimal-pad"
+          accessibilityLabel={t("pos.discount")}
           editable={!busy}
-          className={`voice-draft-input ${busy ? "opacity-50" : ""}`}
+          className={clsx(
+            "min-h-9.5 min-w-22 rounded-lg border border-border bg-white px-2.5 text-right text-sm text-text-primary",
+            !discountValid && "border-error bg-error-bg",
+            busy && "opacity-50",
+          )}
         />
       </View>
 
-      <View className="voice-draft-row">
-        <Text className="voice-draft-title">{t("pos.total")}</Text>
-        <Text className="voice-draft-title">{money(total)}</Text>
+      <View className="flex-row items-center justify-between py-2">
+        <Text className="text-[15px] font-semibold text-text-primary">
+          {t("pos.total")}
+        </Text>
+        <Text className="text-lg font-bold text-primary">{money(total)}</Text>
       </View>
 
-      <Text className="voice-draft-note">{t("pos.paymentMethod")}</Text>
+      <Text className="mb-1.5 text-xs font-medium text-text-secondary">
+        {t("pos.paymentMethod")}
+      </Text>
       <PaymentMethodSelector
         value={paymentMethod}
         onChange={onPaymentChange}
@@ -127,61 +183,123 @@ export default function VoiceDraftEditor({
         disabled={busy}
       />
 
-      <Text className="voice-draft-note">{t("pos.amountReceived")}</Text>
-      <TextInput
-        value={received}
-        onChangeText={onReceivedChange}
-        selectTextOnFocus
-        keyboardType="decimal-pad"
-        editable={!receivedDisabled}
-        className={`voice-draft-input ${receivedDisabled ? "opacity-50" : ""}`}
-      />
-
-      <Text className="voice-draft-note">
-        {balanceDue > 0 ? t("pos.balanceDue") : t("pos.change")}:{" "}
-        {money(balanceDue > 0 ? balanceDue : changeDue)}
-      </Text>
-      <Text className="voice-draft-note">
-        {pending ? t("home.voiceConfirmHint") : t("home.voicePaymentRequired")}
-      </Text>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: busy }}
-        onPress={onSave}
-        disabled={busy}
-        className={`btn-primary ${busy ? "opacity-50" : ""}`}
-      >
-        <Text className="text-label-md font-bold text-on-primary">
-          {t("home.voiceSaveDraft")}
+      <View className="mt-2 flex-row items-center justify-between gap-2.5 py-1.25">
+        <Text className="min-w-0 flex-1 text-xs font-medium text-text-secondary">
+          {paymentMethod === "UDHAR"
+            ? t("pos.creditSaleHint")
+            : paymentMethod === "CASH"
+              ? t("pos.amountReceived")
+              : t("pos.amountPaid")}
         </Text>
-      </Pressable>
+        <TextInput
+          value={received}
+          onChangeText={onReceivedChange}
+          selectTextOnFocus
+          keyboardType="decimal-pad"
+          editable={!receivedDisabled}
+          placeholder={total.toFixed(2)}
+          accessibilityLabel={
+            paymentMethod === "CASH"
+              ? t("pos.amountReceived")
+              : t("pos.amountPaid")
+          }
+          className={clsx(
+            "min-h-9.5 min-w-22 rounded-lg border border-border bg-white px-2.5 text-right text-sm text-text-primary",
+            !receivedValid && "border-error bg-error-bg",
+            receivedDisabled && "bg-surface-subtle opacity-60",
+          )}
+        />
+      </View>
 
-      {pending ? (
-        <>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: busy }}
-            onPress={onConfirm}
-            disabled={busy}
-            className={`btn-primary ${busy ? "opacity-50" : ""}`}
-          >
-            <Text className="text-label-md font-bold text-on-primary">
-              {t("home.voiceConfirm")}
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: busy }}
-            onPress={onCancel}
-            disabled={busy}
-          >
-            <Text className={`voice-draft-cancel ${busy ? "opacity-50" : ""}`}>
-              {t("home.voiceCancel")}
-            </Text>
-          </Pressable>
-        </>
-      ) : null}
+      <View className="flex-row items-center justify-between gap-2.5 py-1.25">
+        <Text className="text-xs font-medium text-text-secondary">
+          {balanceDue > 0 ? t("pos.balanceDue") : t("pos.change")}
+        </Text>
+        <Text
+          className={clsx(
+            "text-sm font-bold",
+            balanceDue > 0 ? "text-[#B45309]" : "text-primary",
+          )}
+        >
+          {money(balanceDue > 0 ? balanceDue : changeDue)}
+        </Text>
+      </View>
+
+      <View
+        className={clsx(
+          "mt-2 rounded-xl px-3 py-2",
+          pending ? "bg-surface-mint" : "bg-surface-subtle",
+        )}
+      >
+        <Text
+          className={clsx(
+            "text-xs leading-4.5",
+            pending ? "font-medium text-primary" : "text-text-secondary",
+          )}
+        >
+          {pending ? t("home.voiceConfirmHint") : t("home.voicePaymentRequired")}
+        </Text>
+      </View>
+
+      <View className="mt-3 gap-2">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: busy }}
+          onPress={onSave}
+          disabled={busy}
+          className={clsx(
+            "min-h-11 flex-row items-center justify-center gap-2 rounded-button border border-primary bg-white px-4 py-2.5",
+            busy && "opacity-50",
+          )}
+        >
+          <MaterialCommunityIcons
+            name="content-save-outline"
+            size={18}
+            color={theme.colors.primary}
+          />
+          <Text className="text-sm font-semibold text-primary">
+            {t("home.voiceSaveDraft")}
+          </Text>
+        </Pressable>
+
+        {pending ? (
+          <View className="flex-row items-center gap-2">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: busy }}
+              onPress={onCancel}
+              disabled={busy}
+              className={clsx(
+                "min-h-12 items-center justify-center rounded-button border border-border bg-surface-subtle px-4 py-3",
+                busy && "opacity-50",
+              )}
+            >
+              <Text className="text-sm font-semibold text-error">
+                {t("home.voiceCancel")}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: busy }}
+              onPress={onConfirm}
+              disabled={busy}
+              className={clsx(
+                "min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-button bg-primary px-4 py-3",
+                busy && "opacity-50",
+              )}
+            >
+              <MaterialCommunityIcons
+                name="check-circle-outline"
+                size={19}
+                color="#FFFFFF"
+              />
+              <Text className="text-sm font-bold text-white">
+                {t("home.voiceConfirm")}
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
