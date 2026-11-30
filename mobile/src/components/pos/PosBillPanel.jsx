@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { clsx } from "clsx";
+import theme from "../../constants/theme";
 import BillLineItem from "./BillLineItem";
 import PaymentMethodSelector from "./PaymentMethodSelector";
 
@@ -17,6 +18,8 @@ export default function PosBillPanel({
   received,
   receivedValid,
   receivedNumber,
+  customer,
+  onOpenCustomerPicker,
   onAdjust,
   onClear,
   onDiscountChange,
@@ -25,6 +28,8 @@ export default function PosBillPanel({
   disabled,
   t,
 }) {
+  const needsUdharCustomer = paymentMethod === "UDHAR" && !customer;
+
   return (
     <View className="pos-bill-panel">
       <View className="mb-2 flex-row items-center justify-between">
@@ -57,6 +62,47 @@ export default function PosBillPanel({
           </Text>
         </Pressable>
       </View>
+
+      <Pressable
+        accessibilityRole="button"
+        disabled={disabled}
+        onPress={onOpenCustomerPicker}
+        className={clsx(
+          "mb-2 min-h-12 flex-row items-center justify-between gap-2 rounded-xl border px-3 py-2",
+          needsUdharCustomer
+            ? "border-[#D97706] bg-warning-bg"
+            : customer
+              ? "border-border-primary bg-surface-mint"
+              : "border-border bg-surface-subtle",
+        )}
+      >
+        <View className="min-w-0 flex-1 flex-row items-center gap-2">
+          <MaterialCommunityIcons
+            name="account-outline"
+            size={20}
+            color={needsUdharCustomer ? "#B45309" : theme.colors.primary}
+          />
+          <View className="min-w-0 flex-1">
+            <Text
+              numberOfLines={1}
+              className="text-xs font-semibold text-text-primary"
+            >
+              {customer ? customer.name : t("pos.walkIn")}
+            </Text>
+            <Text numberOfLines={1} className="text-[11px] text-text-secondary">
+              {needsUdharCustomer
+                ? t("pos.selectCustomerForUdhar")
+                : customer
+                  ? `${customer.phone ? `${customer.phone} · ` : ""}${t("pos.outstanding")}: ${money(customer.outstandingBalance || 0)}`
+                  : t("pos.selectCustomer")}
+            </Text>
+          </View>
+        </View>
+        <Text className="text-xs font-bold text-primary">
+          {customer ? t("pos.changeCustomer") : t("pos.addCustomer")}
+        </Text>
+      </Pressable>
+
       {lines.length ? (
         lines.map((line) => (
           <BillLineItem
@@ -111,10 +157,7 @@ export default function PosBillPanel({
         t={t}
         disabled={disabled}
       />
-      <View
-        className="flex-row items-center justify-between gap-2.5 p
-      y-1.25"
-      >
+      <View className="flex-row items-center justify-between gap-2.5 py-1.25">
         <Text className="text-xs font-medium text-[#66736B]">
           {paymentMethod === "UDHAR"
             ? t("pos.creditSaleHint")

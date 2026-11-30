@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
   RefreshControl,
+  ScrollView,
   Text,
   TextInput,
-  useWindowDimensions,
   View,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -25,6 +24,7 @@ import {
   recordCreditPayment,
 } from "../../services/saleService";
 import { printReceipt, shareReceiptPdf } from "../../utils/receipt";
+import { showAlert } from "../../utils/dialog";
 
 const money = (value) =>
   "₹" +
@@ -43,7 +43,6 @@ const monthStart = () =>
   dateKey(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
 
 export default function SalesHistoryScreen() {
-  const { height } = useWindowDimensions();
   const { t } = useTranslation();
   const { token } = useAuth();
   const router = useRouter();
@@ -132,7 +131,7 @@ export default function SalesHistoryScreen() {
       await load(true);
     } catch (requestError) {
       setError(true);
-      Alert.alert(
+      showAlert(
         t("salesHistory.recordPayment"),
         requestError.message || t("common.retry"),
       );
@@ -174,7 +173,7 @@ export default function SalesHistoryScreen() {
     try {
       setSelectedSale(await getSaleDetails(token, saleId));
     } catch (requestError) {
-      Alert.alert(
+      showAlert(
         t("salesHistory.loadFailed"),
         requestError.message || t("salesHistory.loadFailed"),
       );
@@ -186,14 +185,14 @@ export default function SalesHistoryScreen() {
     try {
       await shareReceiptPdf(selectedSale, t);
     } catch (_error) {
-      Alert.alert(t("pos.error"), t("pos.shareFailed"));
+      showAlert(t("pos.error"), t("pos.shareFailed"));
     }
   };
   const printSelectedReceipt = async () => {
     try {
       await printReceipt(selectedSale, t);
     } catch (_error) {
-      Alert.alert(t("pos.error"), t("pos.printFailed"));
+      showAlert(t("pos.error"), t("pos.printFailed"));
     }
   };
 
@@ -297,8 +296,7 @@ export default function SalesHistoryScreen() {
 
   return (
     <KeyboardAvoidingView
-      className="bg-background"
-      style={{ height: height - 56 }}
+      className="flex-1 bg-background"
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 20}
     >
@@ -472,8 +470,7 @@ export default function SalesHistoryScreen() {
         onRequestClose={() => setPayingBill(null)}
       >
         <KeyboardAvoidingView
-          className="justify-center bg-black/40 p-6"
-          style={{ height: height - 56 }}
+          className="flex-1 justify-center bg-black/40 p-6"
           behavior={Platform.OS === "ios" ? "padding" : "height"}
           keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 20}
         >
@@ -518,42 +515,44 @@ export default function SalesHistoryScreen() {
         onRequestClose={() => setSelectedSale(null)}
       >
         <View className="flex-1 justify-center bg-black/40 p-6">
-          <View className="gap-3.5 rounded-[18px] bg-white p-5">
+          <View className="max-h-[85%] w-full max-w-120 gap-3.5 self-center rounded-[18px] bg-white p-5">
             {detailsLoading ? (
               <ActivityIndicator color={theme.colors.primary} />
             ) : selectedSale ? (
-              <>
+              <ScrollView showsVerticalScrollIndicator={false}>
                 <SaleSummary
                   sale={selectedSale}
                   t={t}
                   showStatus
                   showCreditPayments
                 />
-                <View className="flex-row items-center justify-end gap-2.5">
+                <View className="mt-4 flex-row flex-wrap items-center justify-end gap-2">
                   <Pressable
                     onPress={() => setSelectedSale(null)}
-                    className="p-3"
+                    className="min-h-11 justify-center px-3"
                   >
-                    <Text>{t("common.back")}</Text>
+                    <Text className="font-semibold text-text-secondary">
+                      {t("common.close")}
+                    </Text>
                   </Pressable>
                   <Pressable
                     onPress={printSelectedReceipt}
-                    className="mt-2.5 self-start rounded-[10px] bg-warning-bg px-3.5 py-2.5"
+                    className="min-h-11 justify-center rounded-xl bg-surface-mint px-3.5 py-2.5"
                   >
-                    <Text className="font-bold text-[#B45309]">
+                    <Text className="font-bold text-primary">
                       {t("pos.printReceipt")}
                     </Text>
                   </Pressable>
                   <Pressable
                     onPress={shareSelectedReceipt}
-                    className="mt-2.5 self-start rounded-[10px] bg-warning-bg px-3.5 py-2.5"
+                    className="min-h-11 justify-center rounded-xl bg-primary px-3.5 py-2.5"
                   >
-                    <Text className="font-bold text-[#B45309]">
+                    <Text className="font-bold text-white">
                       {t("pos.shareReceipt")}
                     </Text>
                   </Pressable>
                 </View>
-              </>
+              </ScrollView>
             ) : null}
           </View>
         </View>

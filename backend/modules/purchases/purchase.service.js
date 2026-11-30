@@ -4,10 +4,11 @@ import Supplier from "../../models/Supplier.js";
 import Purchase from "../../models/Purchase.js";
 import PurchaseCounter from "../../models/PurchaseCounter.js";
 import PurchasePayment from "../../models/PurchasePayment.js";
-import Shop from "../../models/Shop.js";
+import StockMovement from "../../models/StockMovement.js";
 import { calculatePurchase, minorToAmount, toMinorUnits } from "../../utils/purchaseCalculator.js";
+import { runWithOptionalTransaction } from "../../utils/transaction.js";
 import { applyPurchaseStockMovement } from "../inventory/purchaseStock.service.js";
-import { escapeRegex, isTransactionUnsupported, pagination, pageInfo, purchaseError, resolveShop } from "./purchase.shared.js";
+import { escapeRegex, pagination, pageInfo, purchaseError, resolveShop } from "./purchase.shared.js";
 
 const paymentStatusFor = (paid, outstanding) => outstanding === 0 ? "PAID" : paid > 0 ? "PARTIALLY_PAID" : "UNPAID";
 const minorInput = (amount) => {
@@ -49,7 +50,7 @@ const createPaymentDoc = async ({ shopId, purchase, input, userId, session, idem
   purchase.paymentStatus = paymentStatusFor(purchase.totalPaidMinor, purchase.outstandingMinor);
   return payment;
 };
-const writePurchase = async ({ shopId, userId, input, idempotencyKey, session }) => {
+const writePurchase = async ({ shopId, userId, input, idempotencyKey, session, tracker }) => {
   const supplierQuery = Supplier.findOne({ _id: input.supplierId, shopId, isActive: true });
   if (session) supplierQuery.session(session);
   const supplier = await supplierQuery;
@@ -71,6 +72,8 @@ const writePurchase = async ({ shopId, userId, input, idempotencyKey, session })
   const initialMinor = input.initialPayment ? minorInput(input.initialPayment.amount) : 0;
   if (initialMinor > calculation.grandTotalMinor) throw purchaseError(400, "OVERPAYMENT_NOT_ALLOWED", "Initial payment cannot exceed the purchase total");
   const now = new Date();
+  const standaloneTracker = { purchaseId: null, updatedProducts: [] };
+  if (tracker) tracker.current = standaloneTracker;
   const [purchase] = await Purchase.create([{
     shopId, purchaseReference, referenceYear: year, supplierId: supplier._id, supplierInvoiceNumber: input.supplierInvoiceNumber || "",
     purchaseDate: input.purchaseDate, dueDate: input.dueDate || null, items, subtotalMinor: calculation.subtotalMinor,
@@ -81,7 +84,16 @@ const writePurchase = async ({ shopId, userId, input, idempotencyKey, session })
     totalPaidMinor: 0, outstandingMinor: calculation.grandTotalMinor, paymentStatus: "UNPAID", notes: input.notes || "",
     status: "POSTED", idempotencyKey: idempotencyKey || input.idempotencyKey || null, createdBy: userId, updatedBy: userId, postedAt: now,
   }], session ? { session } : {});
-  for (const item of items) await applyPurchaseStockMovement({ shopId, productId: item.productId, quantity: item.quantity, direction: "IN", purchaseReference, purchaseId: purchase._id, performedBy: userId, unitPurchasePriceMinor: item.unitPurchasePriceMinor, session });
+  standaloneTracker.purchaseId = purchase._id;
+  for (const item of items) {
+    const applied = await applyPurchaseStockMovement({ shopId, productId: item.productId, quantity: item.quantity, direction: "IN", purchaseReference, purchaseId: purchase._id, performedBy: userId, unitPurchasePriceMinor: item.unitPurchasePriceMinor, session });
+    standaloneTracker.updatedProducts.push({
+      productId: item.productId,
+      previousQuantity: applied.previousQuantity,
+      newQuantity: applied.newQuantity,
+      previousPurchasePrice: applied.product.purchasePrice ?? null,
+    });
+  }
   if (input.initialPayment) await createPaymentDoc({ shopId, purchase, input: input.initialPayment, userId, session, idempotencyKey: idempotencyKey ? `${idempotencyKey}:initial`.slice(0, 100) : undefined });
   purchase.updatedBy = userId;
   await purchase.save(session ? { session } : {});
@@ -101,15 +113,28 @@ export const createPurchase = async (userId, input, requestKey) => {
     const existing = await Purchase.findOne({ shopId: shop._id, idempotencyKey }).lean();
     if (existing) return shapePurchase(existing);
   }
+  const tracker = { current: null };
   try {
-    try {
-      const session = await mongoose.startSession();
-      try { let result; await session.withTransaction(async () => { result = await writePurchase({ shopId: shop._id, userId, input, idempotencyKey, session }); }); return result; }
-      finally { await session.endSession(); }
-    } catch (error) {
-      if (!isTransactionUnsupported(error)) throw error;
-      throw purchaseError(503, "TRANSACTIONS_REQUIRED", "Purchase posting requires a transaction-capable MongoDB deployment to keep purchase, stock, and payment records consistent");
-    }
+    return await runWithOptionalTransaction(
+      (session) => writePurchase({ shopId: shop._id, userId, input, idempotencyKey, session, tracker: session ? null : tracker }),
+      async () => {
+        const state = tracker.current;
+        if (!state) return;
+        for (const item of state.updatedProducts) {
+          await Product.updateOne(
+            { _id: item.productId, shopId: shop._id, quantity: item.newQuantity },
+            { $set: { quantity: item.previousQuantity, purchasePrice: item.previousPurchasePrice } },
+          );
+        }
+        if (state.purchaseId) {
+          await Promise.all([
+            StockMovement.deleteMany({ shopId: shop._id, purchaseId: state.purchaseId }),
+            PurchasePayment.deleteMany({ shopId: shop._id, purchaseId: state.purchaseId }),
+            Purchase.deleteOne({ _id: state.purchaseId, shopId: shop._id }),
+          ]);
+        }
+      },
+    );
   } catch (error) {
     if (error.code === 11000 && idempotencyKey) {
       const existing = await Purchase.findOne({ shopId: shop._id, idempotencyKey }).lean();
@@ -147,6 +172,7 @@ export const getPurchaseInvoice = async (userId, id) => {
 };
 export const cancelPurchase = async (userId, id, reason) => {
   const shop = await resolveShop(userId);
+  const tracker = { movements: [] };
   const cancelWithinSession = async (session) => {
     const query = Purchase.findOne({ _id: id, shopId: shop._id });
     if (session) query.session(session);
@@ -154,17 +180,28 @@ export const cancelPurchase = async (userId, id, reason) => {
     if (!purchase) throw purchaseError(404, "PURCHASE_NOT_FOUND", "Purchase not found");
     if (purchase.status !== "POSTED") throw purchaseError(409, "PURCHASE_NOT_POSTED", "Only posted purchases can be cancelled");
     if (purchase.totalPaidMinor > 0) throw purchaseError(409, "PURCHASE_HAS_PAYMENTS", "This purchase has payments. Record a refund or supplier credit before cancellation");
-    for (const item of purchase.items) await applyPurchaseStockMovement({ shopId: shop._id, productId: item.productId, quantity: item.quantity, direction: "OUT", purchaseReference: purchase.purchaseReference, purchaseId: purchase._id, performedBy: userId, unitPurchasePriceMinor: item.unitPurchasePriceMinor, session, reason: "Purchase cancellation" });
+    for (const item of purchase.items) {
+      const applied = await applyPurchaseStockMovement({ shopId: shop._id, productId: item.productId, quantity: item.quantity, direction: "OUT", purchaseReference: purchase.purchaseReference, purchaseId: purchase._id, performedBy: userId, unitPurchasePriceMinor: item.unitPurchasePriceMinor, session, reason: "Purchase cancellation" });
+      if (!session) {
+        tracker.movements.push({
+          productId: item.productId,
+          previousQuantity: applied.previousQuantity,
+          newQuantity: applied.newQuantity,
+          movementId: applied.movement._id,
+        });
+      }
+    }
     purchase.status = "CANCELLED"; purchase.cancelledAt = new Date(); purchase.cancelledBy = userId; purchase.cancellationReason = reason; purchase.updatedBy = userId;
     await purchase.save(session ? { session } : {});
     return shapePurchase(purchase);
   };
-  try {
-    const session = await mongoose.startSession();
-    try { let value; await session.withTransaction(async () => { value = await cancelWithinSession(session); }); return value; }
-    finally { await session.endSession(); }
-  } catch (error) {
-    if (isTransactionUnsupported(error)) throw purchaseError(503, "TRANSACTIONS_REQUIRED", "Purchase cancellation requires a transaction-capable MongoDB deployment");
-    throw error;
-  }
+  return runWithOptionalTransaction(cancelWithinSession, async () => {
+    for (const item of tracker.movements) {
+      await Product.updateOne(
+        { _id: item.productId, shopId: shop._id, quantity: item.newQuantity },
+        { $set: { quantity: item.previousQuantity } },
+      );
+      await StockMovement.deleteOne({ _id: item.movementId, shopId: shop._id });
+    }
+  });
 };

@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   View,
@@ -28,6 +29,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   useFocusEffect(
@@ -54,13 +56,20 @@ export default function HomeScreen() {
           if (active) setError(true);
         })
         .finally(() => {
-          if (active) setLoading(false);
+          if (active) {
+            setLoading(false);
+            setRefreshing(false);
+          }
         });
       return () => {
         active = false;
       };
     }, [token, refreshKey]),
   );
+  const handleRefresh = () => {
+    setRefreshing(true);
+    setRefreshKey((value) => value + 1);
+  };
   const handleLogout = async () => {
     await logout();
     router.replace("/(auth)/login");
@@ -76,19 +85,34 @@ export default function HomeScreen() {
   const peak = Math.max(0, ...hours.map((item) => item.amount));
   return (
     <View className="flex-1 bg-background">
-      <ScrollView contentContainerClassName="gap-[18px] px-4 pt-4 pb-7">
+      <ScrollView
+        contentContainerClassName="w-full max-w-135 self-center gap-[18px] px-4 pt-4 pb-7"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={theme.colors.primary}
+          />
+        }
+      >
         <View className="flex-row items-center justify-between">
-          <View className="flex-row items-center gap-2.5">
+          <View className="min-w-0 flex-1 flex-row items-center gap-2.5 pr-2">
             <MaterialCommunityIcons
               name="storefront-outline"
               size={28}
               color={theme.colors.primary}
             />
-            <View>
-              <Text className="text-[15px] leading-[21px] font-semibold text-text-primary">
+            <View className="min-w-0 flex-1">
+              <Text
+                numberOfLines={1}
+                className="text-[15px] leading-[21px] font-semibold text-text-primary"
+              >
                 {shop?.shopName || t("home.title")}
               </Text>
-              <Text className="text-xs leading-[17px] text-text-secondary">
+              <Text
+                numberOfLines={1}
+                className="text-xs leading-[17px] text-text-secondary"
+              >
                 {shop?.city || user?.fullName || ""}
               </Text>
             </View>
@@ -98,7 +122,7 @@ export default function HomeScreen() {
             accessibilityRole="button"
             accessibilityLabel={t("auth.logout")}
             onPress={handleLogout}
-            className="h-11 w-11 items-center justify-center rounded-full bg-white"
+            className="ml-2 h-11 w-11 items-center justify-center rounded-full bg-white"
           >
             <MaterialCommunityIcons
               name="logout"
@@ -132,14 +156,27 @@ export default function HomeScreen() {
           />
         ) : null}
         {error && !data ? (
-          <Pressable
-            onPress={() => {
-              setLoading(true);
-              setRefreshKey((value) => value + 1);
-            }}
-          >
-            <Text className="text-center text-error">{t("home.loadFailed")}</Text>
-          </Pressable>
+          <View className="items-center gap-3 rounded-2xl border border-border bg-white p-5">
+            <MaterialCommunityIcons
+              name="wifi-off"
+              size={28}
+              color={theme.colors.error}
+            />
+            <Text className="text-center text-sm text-error">
+              {t("home.loadFailed")}
+            </Text>
+            <Pressable
+              onPress={() => {
+                setLoading(true);
+                setRefreshKey((value) => value + 1);
+              }}
+              className="rounded-xl bg-surface-mint px-4 py-2.5"
+            >
+              <Text className="font-semibold text-primary">
+                {t("common.retry")}
+              </Text>
+            </Pressable>
+          </View>
         ) : null}
         {data ? (
           <>
@@ -172,6 +209,7 @@ export default function HomeScreen() {
             <View className="flex-row justify-between rounded-2xl bg-surface-mint p-3">
               {[
                 ["point-of-sale", "home.newSale", "/sales"],
+                ["book-account-outline", "home.customerKhata", "/customers"],
                 ["plus-box-outline", "home.addItem", "/products/new"],
                 ["truck-outline", "home.stockIn", "/stock/in"],
                 ["microphone-outline", "home.voiceAction", "/(tabs)/voice"],
@@ -184,17 +222,22 @@ export default function HomeScreen() {
                   <View
                     className={
                       i === 0
-                        ? "h-[50px] w-[50px] items-center justify-center rounded-full bg-primary"
-                        : "h-[50px] w-[50px] items-center justify-center rounded-full bg-white"
+                        ? "h-[46px] w-[46px] items-center justify-center rounded-full bg-primary"
+                        : "h-[46px] w-[46px] items-center justify-center rounded-full bg-white"
                     }
                   >
                     <MaterialCommunityIcons
                       name={icon}
-                      size={24}
+                      size={22}
                       color={i === 0 ? "#fff" : theme.colors.primary}
                     />
                   </View>
-                  <Text className="text-center text-xs leading-[17px] text-text-secondary">{t(label)}</Text>
+                  <Text
+                    numberOfLines={2}
+                    className="text-center text-[11px] leading-[15px] text-text-secondary"
+                  >
+                    {t(label)}
+                  </Text>
                 </Pressable>
               ))}
             </View>

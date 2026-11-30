@@ -101,7 +101,9 @@ export function PurchaseCreateScreen() {
         : toMinorUnits(form.additionalDiscount || 0);
     const overallDiscountMinor = Math.min(preTaxAmount, requestedDiscount);
     let allocatedDiscountMinor = 0;
-    const taxMinor = calculated.reduce((sum, line, index) => {
+    let taxMinor = 0;
+    for (let index = 0; index < calculated.length; index += 1) {
+      const line = calculated[index];
       const share =
         index === calculated.length - 1
           ? overallDiscountMinor - allocatedDiscountMinor
@@ -111,13 +113,10 @@ export function PurchaseCreateScreen() {
               )
             : 0;
       allocatedDiscountMinor += share;
-      return (
-        sum +
-        Math.round(
-          (Math.max(0, line.taxableMinor - share) * line.rate) / 10_000,
-        )
+      taxMinor += Math.round(
+        (Math.max(0, line.taxableMinor - share) * line.rate) / 10_000,
       );
-    }, 0);
+    }
     return {
       discountMinor:
         calculated.reduce((sum, line) => sum + line.discountMinor, 0) +

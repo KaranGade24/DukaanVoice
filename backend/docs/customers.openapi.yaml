@@ -11,6 +11,11 @@ paths:
         - { in: query, name: search, schema: { type: string, maxLength: 100 } }
         - {
             in: query,
+            name: filter,
+            schema: { type: string, enum: [all, withBalance], default: all },
+          }
+        - {
+            in: query,
             name: page,
             schema: { type: integer, minimum: 1, default: 1 },
           }
@@ -21,7 +26,7 @@ paths:
           }
       responses:
         "200":
-          { description: Customer results with credit balances and pagination }
+          { description: Customer results with credit balances, summary, and pagination }
         "401": { description: Authentication required }
         "403": { description: No active shop for the authenticated user }
     post:
@@ -42,7 +47,7 @@ paths:
         "409": { description: Duplicate phone number }
   /api/customers/{customerId}:
     get:
-      summary: Get a shop customer and recent purchase summaries
+      summary: Get a shop customer, unpaid Udhar bills, and recent purchase summaries
       security: [{ bearerAuth: [] }]
       parameters:
         - {
@@ -54,9 +59,32 @@ paths:
       responses:
         "200":
           {
-            description: Customer details and current outstanding credit balance,
+            description: Customer details, unpaid Udhar bills, and current outstanding credit balance,
           }
         "404": { description: Customer not found in this shop }
+    patch:
+      summary: Update a shop customer
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - {
+            in: path,
+            name: customerId,
+            required: true,
+            schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120 }
+                phone: { type: string, maxLength: 30 }
+      responses:
+        "200": { description: Customer updated }
+        "404": { description: Customer not found in this shop }
+        "409": { description: Duplicate phone number }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }

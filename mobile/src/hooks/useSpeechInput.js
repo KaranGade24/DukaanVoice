@@ -38,12 +38,26 @@ export default function useSpeechInput(locale) {
   const start = useCallback(async () => {
     setError("");
     try {
+      if (Platform.OS === "web") {
+        const hasWebSpeech =
+          typeof globalThis !== "undefined" &&
+          Boolean(
+            globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition,
+          );
+        if (!hasWebSpeech) {
+          setError("service");
+          return false;
+        }
+      }
       const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
       if (!permission.granted) { setError("permission"); return false; }
       const networkState = await Network.getNetworkStateAsync().catch(() => ({}));
       const isOnline = networkState.isInternetReachable ?? networkState.isConnected ?? false;
       const recognitionService = Platform.OS === "android" ? getAndroidRecognitionService() : "";
-      if ((Platform.OS === "android" && !recognitionService) || !ExpoSpeechRecognitionModule.isRecognitionAvailable()) {
+      if (
+        (Platform.OS === "android" && !recognitionService) ||
+        !ExpoSpeechRecognitionModule.isRecognitionAvailable()
+      ) {
         setError("service");
         return false;
       }
@@ -64,18 +78,18 @@ export default function useSpeechInput(locale) {
   }, [locale]);
 
   const stop = useCallback(() => {
-    if (listeningRef.current) ExpoSpeechRecognitionModule.stop();
+    if (listeningRef.current) ExpoSpeechRecognitionModule.stop?.();
   }, []);
   const clear = useCallback(() => setTranscript(""), []);
   const cancel = useCallback(() => {
-    if (listeningRef.current) ExpoSpeechRecognitionModule.abort();
+    if (listeningRef.current) ExpoSpeechRecognitionModule.abort?.();
     listeningRef.current = false;
     setListening(false);
     setTranscript("");
   }, []);
 
   useEffect(() => () => {
-    if (listeningRef.current) ExpoSpeechRecognitionModule.abort();
+    if (listeningRef.current) ExpoSpeechRecognitionModule.abort?.();
   }, []);
 
   return { listening, transcript, error, start, stop, cancel, clear };

@@ -1,8 +1,8 @@
-import mongoose from "mongoose";
 import User from "../../models/User.js";
 import Shop from "../../models/Shop.js";
 import { hashPassword, comparePassword } from "../../utils/password.js";
 import { signAccessToken } from "../../utils/jwt.js";
+import { runWithOptionalTransaction } from "../../utils/transaction.js";
 
 const publicUser = (user) => ({
   id: user._id.toString(),
@@ -19,12 +19,13 @@ export const signup = async ({
   businessType,
   city,
 }) => {
-  const session = await mongoose.startSession();
-  try {
-    let result;
+  let createdUserId = null;
 
-    await session.withTransaction(async () => {
-      const existing = await User.exists({ email }).session(session);
+  return runWithOptionalTransaction(
+    async (session) => {
+      const existingQuery = User.exists({ email });
+      if (session) existingQuery.session(session);
+      const existing = await existingQuery;
 
       if (existing) {
         const error = new Error("An account with this email already exists");
@@ -35,15 +36,16 @@ export const signup = async ({
 
       const [user] = await User.create(
         [{ fullName, email, passwordHash: await hashPassword(password) }],
-        { session },
+        session ? { session } : {},
       );
+      createdUserId = user._id;
 
       const [shop] = await Shop.create(
         [{ shopName, businessType, city, userId: user._id }],
-        { session },
+        session ? { session } : {},
       );
 
-      result = {
+      return {
         user: publicUser(user),
         shop: {
           id: shop._id.toString(),
@@ -53,12 +55,14 @@ export const signup = async ({
         },
         token: signAccessToken(user._id),
       };
-    });
-
-    return result;
-  } finally {
-    await session.endSession();
-  }
+    },
+    async () => {
+      if (createdUserId) {
+        await Shop.deleteMany({ userId: createdUserId });
+        await User.deleteOne({ _id: createdUserId });
+      }
+    },
+  );
 };
 
 export const login = async ({ email, password }) => {
@@ -70,7 +74,7 @@ export const login = async ({ email, password }) => {
     ? await comparePassword(password, user.passwordHash)
     : false;
 
-  if (!valid || user.accountStatus !== "active") {
+  if (!user || !valid || user.accountStatus !== "active") {
     const error = new Error("Invalid email or password");
     error.statusCode = 401;
     error.code = "INVALID_CREDENTIALS";

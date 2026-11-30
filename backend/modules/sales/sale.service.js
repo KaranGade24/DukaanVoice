@@ -12,6 +12,8 @@ import {
   serviceError,
 } from "../inventory/inventory.shared.js";
 
+import { runWithOptionalTransaction } from "../../utils/transaction.js";
+
 const dateBounds = ({ from, to }) => {
   const now = new Date();
   const start = from
@@ -25,12 +27,6 @@ const dateBounds = ({ from, to }) => {
   end.setUTCDate(end.getUTCDate() + 1);
   return { from: start, to: end };
 };
-
-const transactionUnsupported = (error) =>
-  error.code === 20 ||
-  /replica set|transactions are not supported|transaction numbers are only allowed/i.test(
-    error.message || "",
-  );
 
 const shape = (sale) => {
   const value = sale.toObject ? sale.toObject() : sale;
@@ -60,6 +56,7 @@ const postSale = async ({
   idempotencyKey,
   session,
   expectedPrices,
+  tracker,
 }) => {
   const ids = input.items.map((item) => item.productId);
   if (new Set(ids).size !== ids.length)
@@ -171,6 +168,8 @@ const postSale = async ({
       "INVALID_AMOUNT_RECEIVED",
       "Received amount must equal the total for UPI or card, and cover the total for cash",
     );
+  const standaloneTracker = { saleId: null, saleNumber: null, updatedProducts: [] };
+  if (tracker) tracker.current = standaloneTracker;
   const [sale] = await Sale.create(
     [
       {
@@ -213,6 +212,8 @@ const postSale = async ({
     ],
     session ? { session } : {},
   );
+  standaloneTracker.saleId = sale._id;
+  standaloneTracker.saleNumber = sale.saleNumber;
   for (const { product, quantity } of lines) {
     const newQuantity = product.quantity - quantity;
     const updated = await Product.updateOne(
@@ -226,6 +227,11 @@ const postSale = async ({
         "STOCK_CONFLICT",
         `${product.name} stock changed; retry the sale`,
       );
+    standaloneTracker.updatedProducts.push({
+      productId: product._id,
+      previousQuantity: product.quantity,
+      newQuantity,
+    });
     await StockMovement.create(
       [
         {
@@ -273,31 +279,42 @@ export const createSale = async (
     const existing = await Sale.findOne({ shopId, idempotencyKey: key });
     if (existing) return withShop(shape(existing));
   }
+  const tracker = { current: null };
   try {
-    const session = await mongoose.startSession();
-    try {
-      let result;
-      await session.withTransaction(async () => {
-        result = await postSale({
+    const result = await runWithOptionalTransaction(
+      (session) =>
+        postSale({
           shopId,
           userId,
           input,
           idempotencyKey: key,
           session,
           expectedPrices,
-        });
-      });
-      return withShop(result);
-    } finally {
-      await session.endSession();
-    }
+          tracker: session ? null : tracker,
+        }),
+      async () => {
+        const state = tracker.current;
+        if (!state) return;
+        for (const item of state.updatedProducts) {
+          await Product.updateOne(
+            { _id: item.productId, shopId, quantity: item.newQuantity },
+            { $set: { quantity: item.previousQuantity } },
+          );
+        }
+        if (state.saleNumber) {
+          await StockMovement.deleteMany({
+            shopId,
+            type: "SALE",
+            reference: state.saleNumber,
+          });
+        }
+        if (state.saleId) {
+          await Sale.deleteOne({ _id: state.saleId, shopId });
+        }
+      },
+    );
+    return withShop(result);
   } catch (error) {
-    if (transactionUnsupported(error))
-      throw serviceError(
-        503,
-        "TRANSACTIONS_REQUIRED",
-        "Sale posting requires a transaction-capable MongoDB deployment to keep sale and stock records consistent",
-      );
     if (error.code === 11000 && key) {
       const existing = await Sale.findOne({ shopId, idempotencyKey: key });
       if (existing) return withShop(shape(existing));

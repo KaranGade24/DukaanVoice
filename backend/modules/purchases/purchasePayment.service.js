@@ -1,8 +1,8 @@
-import mongoose from "mongoose";
 import Purchase from "../../models/Purchase.js";
 import PurchasePayment from "../../models/PurchasePayment.js";
 import { minorToAmount, toMinorUnits } from "../../utils/purchaseCalculator.js";
-import { isTransactionUnsupported, pageInfo, pagination, purchaseError, resolveShop } from "./purchase.shared.js";
+import { runWithOptionalTransaction } from "../../utils/transaction.js";
+import { pageInfo, pagination, purchaseError, resolveShop } from "./purchase.shared.js";
 
 const shapePayment = (payment) => ({ id: payment._id.toString(), purchaseId: payment.purchaseId?._id?.toString() || payment.purchaseId?.toString(), supplierId: payment.supplierId?._id?.toString() || payment.supplierId?.toString(), amount: minorToAmount(payment.amountMinor), paymentMethod: payment.paymentMethod, paymentDate: payment.paymentDate, transactionReference: payment.transactionReference, notes: payment.notes, entryType: payment.entryType, reversalOf: payment.reversalOf?.toString() || null, recordedBy: payment.recordedBy?.fullName || payment.recordedBy?.toString(), createdAt: payment.createdAt });
 const paymentStatusFor = (paid, outstanding) => outstanding === 0 ? "PAID" : paid > 0 ? "PARTIALLY_PAID" : "UNPAID";
@@ -18,27 +18,49 @@ export const recordPurchasePayment = async (userId, purchaseId, input, requestKe
   try { amountMinor = toMinorUnits(input.amount); }
   catch (error) { throw purchaseError(400, "INVALID_PAYMENT_AMOUNT", error.message); }
   if (amountMinor < 1) throw purchaseError(400, "INVALID_PAYMENT_AMOUNT", "Payment must be at least one paisa");
+  const rollbackState = { purchaseId: null, previousOutstanding: null, previousTotalPaid: null, previousStatus: null, newOutstanding: null };
   try {
-    const session = await mongoose.startSession();
-    try {
-      let result;
-      await session.withTransaction(async () => {
-        const purchase = await Purchase.findOne({ _id: purchaseId, shopId: shop._id }).session(session);
+    return await runWithOptionalTransaction(
+      async (session) => {
+        const query = Purchase.findOne({ _id: purchaseId, shopId: shop._id });
+        if (session) query.session(session);
+        const purchase = await query;
         if (!purchase) throw purchaseError(404, "PURCHASE_NOT_FOUND", "Purchase not found");
         if (purchase.status !== "POSTED") throw purchaseError(409, "PURCHASE_NOT_POSTED", "Payments can only be recorded for posted purchases");
         if (amountMinor > purchase.outstandingMinor) throw purchaseError(409, "OVERPAYMENT_NOT_ALLOWED", "Payment exceeds the outstanding balance");
         const previousOutstanding = purchase.outstandingMinor;
+        const previousTotalPaid = purchase.totalPaidMinor;
+        const previousStatus = purchase.paymentStatus;
         const newOutstanding = previousOutstanding - amountMinor;
-        const newTotalPaid = purchase.totalPaidMinor + amountMinor;
-        const updated = await Purchase.updateOne({ _id: purchase._id, shopId: shop._id, status: "POSTED", outstandingMinor: previousOutstanding }, { $set: { outstandingMinor: newOutstanding, totalPaidMinor: newTotalPaid, paymentStatus: paymentStatusFor(newTotalPaid, newOutstanding), updatedBy: userId } }, { session });
+        const newTotalPaid = previousTotalPaid + amountMinor;
+        const updated = await Purchase.updateOne(
+          { _id: purchase._id, shopId: shop._id, status: "POSTED", outstandingMinor: previousOutstanding },
+          { $set: { outstandingMinor: newOutstanding, totalPaidMinor: newTotalPaid, paymentStatus: paymentStatusFor(newTotalPaid, newOutstanding), updatedBy: userId } },
+          session ? { session } : {},
+        );
         if (!updated.modifiedCount) throw purchaseError(409, "PAYMENT_CONFLICT", "Purchase balance changed concurrently; reload and retry");
-        const [payment] = await PurchasePayment.create([{ shopId: shop._id, purchaseId: purchase._id, supplierId: purchase.supplierId, amountMinor, paymentMethod: input.paymentMethod, paymentDate: input.paymentDate || new Date(), transactionReference: input.transactionReference || "", notes: input.notes || "", idempotencyKey: idempotencyKey || null, recordedBy: userId }], { session });
-        result = shapePayment(payment);
-      });
-      return result;
-    } finally { await session.endSession(); }
+        if (!session) {
+          rollbackState.purchaseId = purchase._id;
+          rollbackState.previousOutstanding = previousOutstanding;
+          rollbackState.previousTotalPaid = previousTotalPaid;
+          rollbackState.previousStatus = previousStatus;
+          rollbackState.newOutstanding = newOutstanding;
+        }
+        const [payment] = await PurchasePayment.create(
+          [{ shopId: shop._id, purchaseId: purchase._id, supplierId: purchase.supplierId, amountMinor, paymentMethod: input.paymentMethod, paymentDate: input.paymentDate || new Date(), transactionReference: input.transactionReference || "", notes: input.notes || "", idempotencyKey: idempotencyKey || null, recordedBy: userId }],
+          session ? { session } : {},
+        );
+        return shapePayment(payment);
+      },
+      async () => {
+        if (!rollbackState.purchaseId) return;
+        await Purchase.updateOne(
+          { _id: rollbackState.purchaseId, shopId: shop._id, outstandingMinor: rollbackState.newOutstanding },
+          { $set: { outstandingMinor: rollbackState.previousOutstanding, totalPaidMinor: rollbackState.previousTotalPaid, paymentStatus: rollbackState.previousStatus } },
+        );
+      },
+    );
   } catch (error) {
-    if (isTransactionUnsupported(error)) throw purchaseError(503, "TRANSACTIONS_REQUIRED", "Purchase payments require a transaction-capable MongoDB deployment");
     if (error.code === 11000 && idempotencyKey) {
       const existing = await PurchasePayment.findOne({ shopId: shop._id, idempotencyKey }).lean();
       if (existing) return shapePayment(existing);

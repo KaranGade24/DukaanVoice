@@ -11,6 +11,17 @@ export const list = async (req, res) =>
 export const create = async (req, res) =>
   sendSuccess(res, 201, await service.createCustomer(req.user._id, req.body));
 
+export const update = async (req, res) =>
+  sendSuccess(
+    res,
+    200,
+    await service.updateCustomer(
+      req.user._id,
+      req.validatedParams.customerId,
+      req.body,
+    ),
+  );
+
 export const details = async (req, res) =>
   sendSuccess(
     res,

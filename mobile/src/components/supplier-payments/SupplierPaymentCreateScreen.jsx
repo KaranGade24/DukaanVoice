@@ -94,7 +94,9 @@ export function SupplierPaymentCreateScreen() {
     [token, supplierId, t, purchaseLoading],
   );
   useEffect(() => {
-    if (supplierId) loadOutstanding(1);
+    if (!supplierId) return;
+    const timer = setTimeout(() => loadOutstanding(1), 0);
+    return () => clearTimeout(timer);
   }, [supplierId, token]);
   const visiblePurchases = outstanding.filter((item) =>
     `${item.purchaseReference} ${item.supplierInvoiceNumber || ""}`

@@ -15,3 +15,6 @@ export const createCustomer = (token, body) =>
 
 export const getCustomer = (token, customerId) =>
   apiRequest(`/customers/${customerId}`, { token });
+
+export const updateCustomer = (token, customerId, body) =>
+  apiRequest(`/customers/${customerId}`, { token, method: "PATCH", body });

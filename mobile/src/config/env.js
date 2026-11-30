@@ -4,9 +4,15 @@ const configuredUrl = process.env.EXPO_PUBLIC_API_URL;
 const expoHost =
   Constants.expoConfig?.hostUri?.split(":")[0] ||
   Constants.expoGoConfig?.debuggerHost?.split(":")[0];
+const webHost =
+  typeof window !== "undefined" && window.location?.hostname
+    ? window.location.hostname
+    : null;
 const fallbackUrl = expoHost
-  ? `http://${expoHost}:8080/api`
-  : "http://localhost:8080/api";
+  ? `http://${expoHost}:5000/api`
+  : webHost
+    ? `http://${webHost}:5000/api`
+    : "http://localhost:5000/api";
 
 // `localhost` points to the phone itself when the app runs on a physical
 // device. Replace it with the machine hosting Expo so auth requests reach the

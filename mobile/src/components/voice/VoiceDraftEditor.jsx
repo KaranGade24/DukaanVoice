@@ -1,4 +1,6 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, Text, TextInput, View } from "react-native";
+import theme from "../../constants/theme";
 import BillLineItem from "../pos/BillLineItem";
 import PaymentMethodSelector from "../pos/PaymentMethodSelector";
 
@@ -18,6 +20,7 @@ export default function VoiceDraftEditor({
   onDiscountChange,
   onReceivedChange,
   onPaymentChange,
+  onOpenCustomerPicker,
   onSave,
   onConfirm,
   onCancel,
@@ -26,15 +29,50 @@ export default function VoiceDraftEditor({
 
   const paymentMethod = draft.billingPreview?.paymentMethod || "CASH";
   const receivedDisabled = busy || paymentMethod === "UDHAR";
+  const needsUdharCustomer = paymentMethod === "UDHAR" && !draft.customer?.id;
 
   return (
     <View className="voice-confirmation-card">
       <Text className="voice-draft-title">{t("home.voiceReviewBill")}</Text>
-      <Text className="voice-draft-note">
-        {draft.customer?.name
-          ? `${t("pos.customer")}: ${draft.customer.name}`
-          : t("pos.walkIn")}
-      </Text>
+
+      <Pressable
+        accessibilityRole="button"
+        disabled={busy}
+        onPress={onOpenCustomerPicker}
+        className={`min-h-11 flex-row items-center justify-between gap-2 rounded-xl border px-3 py-2 ${
+          needsUdharCustomer
+            ? "border-[#D97706] bg-warning-bg"
+            : "border-border bg-white"
+        }`}
+      >
+        <View className="min-w-0 flex-1 flex-row items-center gap-2">
+          <MaterialCommunityIcons
+            name="account-outline"
+            size={18}
+            color={needsUdharCustomer ? "#B45309" : theme.colors.primary}
+          />
+          <View className="min-w-0 flex-1">
+            <Text
+              numberOfLines={1}
+              className="text-xs font-semibold text-text-primary"
+            >
+              {draft.customer?.name
+                ? `${t("pos.customer")}: ${draft.customer.name}`
+                : t("pos.walkIn")}
+            </Text>
+            {needsUdharCustomer ? (
+              <Text className="text-[11px] text-[#B45309]">
+                {t("pos.selectCustomerForUdhar")}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+        <Text className="text-xs font-bold text-primary">
+          {draft.customer?.name
+            ? t("pos.changeCustomer")
+            : t("home.voiceSelectCustomer")}
+        </Text>
+      </Pressable>
 
       {draft.cart.map((line) => (
         <BillLineItem

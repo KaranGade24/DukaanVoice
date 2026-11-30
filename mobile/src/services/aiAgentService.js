@@ -33,6 +33,15 @@ export const confirmAgentAction = (token, conversationId, confirmationToken) =>
     body: { conversationId, confirmationToken },
   });
 
+export const listAgentConversations = (token) =>
+  apiRequest("/ai-agent/conversations", { token });
+
+export const archiveAgentConversation = (token, conversationId) =>
+  apiRequest("/ai-agent/conversations/" + encodeURIComponent(conversationId), {
+    token,
+    method: "DELETE",
+  });
+
 export const cancelAgentAction = (token, conversationId) =>
   apiRequest("/ai-agent/cancel-action", {
     token,

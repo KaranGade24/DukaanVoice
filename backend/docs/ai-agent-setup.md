@@ -5,7 +5,7 @@ The assistant uses LangGraph with the Google Gemini LangChain integration. Confi
 ```env
 GOOGLE_API_KEY_1=...
 GOOGLE_API_KEY_2=...
-GEMINI_MODEL=gemini-3.8-flash
+GEMINI_MODEL=gemini-2.5-flash
 GEMINI_TEMPERATURE=0.2
 GEMINI_MAX_OUTPUT_TOKENS=512
 GEMINI_TIMEOUT_MS=30000

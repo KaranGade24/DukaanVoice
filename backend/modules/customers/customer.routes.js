@@ -6,6 +6,7 @@ import {
   customerCreateSchema,
   customerIdSchema,
   customerListSchema,
+  customerUpdateSchema,
 } from "./customer.validators.js";
 
 const router = Router();
@@ -13,4 +14,5 @@ router.use(requireAuth);
 router.get("/", validate(customerListSchema), controller.list);
 router.post("/", validate(customerCreateSchema), controller.create);
 router.get("/:customerId", validate(customerIdSchema), controller.details);
+router.patch("/:customerId", validate(customerUpdateSchema), controller.update);
 export default router;

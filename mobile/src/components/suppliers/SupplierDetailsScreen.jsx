@@ -1,9 +1,10 @@
 import theme from "../../constants/theme";
-import { ActivityIndicator, Alert, Text, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import * as suppliersApi from "../../services/supplierService";
+import { confirmDialog, showAlert } from "../../utils/dialog";
 import {
   Button,
   Card,
@@ -27,27 +28,23 @@ export function SupplierDetailsScreen() {
   const state = useLoad(() => suppliersApi.getSupplier(token, id), [token, id]);
   const supplier = state.data;
   const archive = () =>
-    Alert.alert(
-      t("supplierPurchase.archiveSupplier"),
-      t("supplierPurchase.archiveConfirm"),
-      [
-        { text: t("common.back"), style: "cancel" },
-        {
-          text: t("supplierPurchase.archive"),
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await suppliersApi.archiveSupplier(token, id);
-              await state.load();
-            } catch (e) {
-              const message = errorText(e, t("supplierPurchase.saveFailed"));
-              if (e.code !== "VALIDATION_ERROR")
-                Alert.alert(t("supplierPurchase.error"), message);
-            }
-          },
-        },
-      ],
-    );
+    confirmDialog({
+      title: t("supplierPurchase.archiveSupplier"),
+      message: t("supplierPurchase.archiveConfirm"),
+      confirmText: t("supplierPurchase.archive"),
+      cancelText: t("common.back"),
+      destructive: true,
+      onConfirm: async () => {
+        try {
+          await suppliersApi.archiveSupplier(token, id);
+          await state.load();
+        } catch (e) {
+          const message = errorText(e, t("supplierPurchase.saveFailed"));
+          if (e.code !== "VALIDATION_ERROR")
+            showAlert(t("supplierPurchase.error"), message);
+        }
+      },
+    });
   if (state.loading)
     return (
       <Page title={t("supplierPurchase.supplierDetails")}>

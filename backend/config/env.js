@@ -12,7 +12,7 @@ const envSchema = z.object({
   JWT_ISSUER: z.string().default("dukaanvoice-api"),
   JWT_AUDIENCE: z.string().default("dukaanvoice-mobile"),
   CORS_ORIGIN: z.string().default("*"),
-  GEMINI_MODEL: z.string().default("gemini-3.8-flash"),
+  GEMINI_MODEL: z.string().default("gemini-2.5-flash"),
   GEMINI_TEMPERATURE: z.coerce.number().min(0).max(2).default(0.2),
   GEMINI_MAX_OUTPUT_TOKENS: z.coerce
     .number()

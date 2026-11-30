@@ -3,6 +3,8 @@ import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { clsx } from "clsx";
 import theme from "../../constants/theme";
 
+const money = (value) => `₹${Number(value || 0).toFixed(0)}`;
+
 export default function ProductCatalogHeader({
   search,
   onSearchChange,
@@ -10,6 +12,9 @@ export default function ProductCatalogHeader({
   productsCount,
   categoryId,
   onCategoryChange,
+  frequentProducts = [],
+  onQuickAdd,
+  onOpenScanner,
   error,
   onRetry,
   resultCount,
@@ -69,6 +74,20 @@ export default function ProductCatalogHeader({
             />
           </Pressable>
         ) : null}
+        {onOpenScanner ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("pos.scanBarcode")}
+            onPress={onOpenScanner}
+            className="h-9 w-9 items-center justify-center rounded-lg bg-surface-tint"
+          >
+            <MaterialCommunityIcons
+              name="barcode-scan"
+              size={20}
+              color={theme.colors.primary}
+            />
+          </Pressable>
+        ) : null}
       </View>
 
       <ScrollView
@@ -90,6 +109,48 @@ export default function ProductCatalogHeader({
           </CategoryChip>
         ))}
       </ScrollView>
+
+      {!search.trim() && !categoryId && frequentProducts.length > 0 ? (
+        <View className="pt-1.5">
+          <Text className="px-4 pb-1 text-xs font-semibold text-text-secondary">
+            {t("pos.frequentProducts")}
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerClassName="gap-2 px-4 pb-1.5"
+            keyboardShouldPersistTaps="handled"
+          >
+            {frequentProducts.map((item) => {
+              const out = Number(item.quantity || 0) <= 0;
+              return (
+                <Pressable
+                  key={item.id}
+                  accessibilityRole="button"
+                  disabled={out}
+                  onPress={() => onQuickAdd?.(item)}
+                  className={clsx(
+                    "min-h-10 flex-row items-center gap-1.5 rounded-xl border border-border-primary bg-surface-mint px-3 py-1.5",
+                    out && "opacity-45",
+                  )}
+                >
+                  <MaterialCommunityIcons
+                    name="lightning-bolt"
+                    size={14}
+                    color={theme.colors.primary}
+                  />
+                  <Text className="text-xs font-semibold text-text-primary">
+                    {item.name}
+                  </Text>
+                  <Text className="text-xs font-bold text-primary">
+                    {money(item.sellingPrice)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      ) : null}
 
       {error ? (
         <View className="pos-notice">
