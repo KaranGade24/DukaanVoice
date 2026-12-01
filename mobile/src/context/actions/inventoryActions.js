@@ -123,7 +123,7 @@ export function createInventoryActions(store) {
       try {
         const groups = await inventoryService.getCategories(token, {
           includeInactive: true,
-          limit: 200,
+          limit: 100,
         });
         const deduped = dedupeById(groups || []);
         await shopSqlRepository.replaceCategories(shopId, deduped, {
