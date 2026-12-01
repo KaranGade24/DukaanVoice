@@ -51,6 +51,18 @@ app.use("/api", (req, res, next) => {
   return next();
 });
 
+app.get('/', (_req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'DukaanVoice Backend API is running',
+    version: '1.0.0',
+    endpoints: {
+      health: '/health',
+      api: '/api'
+    }
+  });
+});
+
 app.get("/health", (_req, res) =>
   res.status(200).json({ success: true, data: { status: "ok" } }),
 );
