@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
+import { ensureDatabase } from "./config/databaseConnection.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 import categoryRoutes from "./modules/categories/category.routes.js";
 import productRoutes from "./modules/products/product.routes.js";
@@ -29,12 +30,16 @@ app.use(helmet());
 app.use(cors({ origin: env.corsOrigin, credentials: true }));
 app.use(express.json({ limit: "100mb" }));
 app.use(cookieParser());
+
+// Client API key validation
 app.use("/api", (req, res, next) => {
   res.set("Cache-Control", "no-store");
+
   if (env.clientApiKey && req.method !== "OPTIONS") {
     const provided = req.get("x-client-key") || "";
     const expectedBuf = Buffer.from(env.clientApiKey, "utf8");
     const providedBuf = Buffer.from(provided, "utf8");
+
     if (
       expectedBuf.length !== providedBuf.length ||
       !timingSafeEqual(expectedBuf, providedBuf)
@@ -48,19 +53,26 @@ app.use("/api", (req, res, next) => {
       });
     }
   }
+
   return next();
 });
 
-app.get('/', (_req, res) => {
-  res.status(200).json({
-    success: true,
-    message: 'DukaanVoice Backend API is running',
-    version: '1.0.0',
-    endpoints: {
-      health: '/health',
-      api: '/api'
-    }
-  });
+// MongoDB connection middleware
+app.use("/api", async (req, res, next) => {
+  try {
+    await ensureDatabase();
+    return next();
+  } catch (error) {
+    console.error("Database connection failed:", error);
+
+    return res.status(503).json({
+      success: false,
+      error: {
+        code: "DATABASE_UNAVAILABLE",
+        message: "Database service is temporarily unavailable",
+      },
+    });
+  }
 });
 
 app.get("/health", (_req, res) =>
