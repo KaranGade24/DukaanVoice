@@ -7,13 +7,13 @@ import {
   ScrollView,
   Text,
   TextInput,
-  useWindowDimensions,
   View,
 } from "react-native";
 import { useTranslation } from "react-i18next";
 import { clsx } from "clsx";
 import theme from "../../constants/theme";
 import { showValidationAlert } from "../../utils/validationAlert";
+import EmptyState from "../common/EmptyState";
 
 const money = (value) =>
   `₹${Number(value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -58,7 +58,6 @@ const paymentStatuses = ["UNPAID", "PARTIALLY_PAID", "PAID"];
 
 function Page({ title, children, onBack, right }) {
   const router = useRouter();
-  const { height } = useWindowDimensions();
   return (
     <View className="flex-1 bg-background">
       <View className="min-h-13.5 flex-row items-center gap-3 px-4">
@@ -78,7 +77,7 @@ function Page({ title, children, onBack, right }) {
         {right || <View className="w-10" />}
       </View>
       <KeyboardAvoidingView
-        style={{ height: height - 56 }}
+        className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 20}
       >
@@ -199,13 +198,25 @@ function Notice({ text, retry }) {
   );
 }
 
-function Empty({ text }) {
+function Empty({
+  text,
+  title,
+  icon = "inbox-outline",
+  clearLabel,
+  onClear,
+  actionLabel,
+  onAction,
+}) {
   return (
-    <View className="items-center p-8">
-      <Text className="text-center text-sm leading-5 text-text-secondary">
-        {text}
-      </Text>
-    </View>
+    <EmptyState
+      icon={icon}
+      title={title || text}
+      body={title ? text : undefined}
+      clearLabel={clearLabel}
+      onClear={onClear}
+      actionLabel={actionLabel}
+      onAction={onAction}
+    />
   );
 }
 
@@ -247,6 +258,7 @@ function useLoad(loader, dependencies = []) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const loaderRef = useRef(loader);
+  const requestId = useRef(0);
   useEffect(() => {
     loaderRef.current = loader;
   }, [loader]);
@@ -254,16 +266,22 @@ function useLoad(loader, dependencies = []) {
     ? JSON.stringify(dependencies)
     : dependencies;
   const load = useCallback(async (refresh = false) => {
+    const current = ++requestId.current;
     try {
       setError("");
       if (refresh) setRefreshing(true);
       else setLoading(true);
-      setData(await loaderRef.current());
+      const result = await loaderRef.current();
+      if (current === requestId.current) setData(result);
     } catch (e) {
-      setError(errorText(e, "Unable to load data."));
+      if (current === requestId.current) {
+        setError(errorText(e, "Unable to load data."));
+      }
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (current === requestId.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, []);
   useFocusEffect(

@@ -10,6 +10,7 @@ export default {
     save: "Save",
     edit: "Edit",
     close: "Close",
+    clearFilters: "Clear filters",
   },
   validation: {
     alertTitle: "Please check your information",
@@ -80,7 +81,7 @@ export default {
     title: "Reports", shopSubtitle: "Shop performance", refresh: "Refresh reports", today: "Today", week: "This week", month: "This month", custom: "Custom", selectDates: "Choose a date range", customHint: "Enter the first and last dates to view a custom period.", overview: "Shop overview", completedBills: "Completed sales", sales: "Sales total", amountCollected: "Amount collected", receivedOnly: "Payments received during this period", grossProfit: "Gross profit", profitCoverage: "{{count}} fully costed bills · {{missing}} missing cost data", bills: "Bills", billCount: "{{count}} bills in this period", averageBill: "Average {{amount}} per bill", stockValue: "Current stock value", productCount: "{{count}} active products", costCoverage: "Products with cost", costCoverageHint: "{{count}} missing a purchase cost", paymentSplit: "Payment methods", noSales: "No completed sales in this period.", unpaidCredit: "Unpaid Udhar: {{amount}} across {{count}} bills", accountingUnavailable: "Profit and operating expenses are not available yet because purchase costs are not saved with each sale and expense records are not tracked.", viewBills: "View all bills", newSale: "Create a new sale", loadFailed: "Reports could not be loaded.",
   },
   salesHistory: {
-    title: "Sales history", moreLabel: "POS history", subtitle: "All completed bills", all: "All", billCount: "{{count}} bills", searchPlaceholder: "Search bill number or product", applyDates: "Apply date range", itemPreview: "{{count}} items · {{items}}", completed: "Completed", creditBill: "Credit bill", balanceDue: "Balance due", recordPayment: "Record payment", newSale: "Create a new sale", status: "Status", emptyTitle: "No bills found", emptyBody: "Try another date range or search term.", loadFailed: "Bills could not be loaded.", loadMoreFailed: "Could not load more bills. Pull to refresh and try again.",
+    title: "Sales history", moreLabel: "POS history", subtitle: "All completed bills", all: "All", billCount: "{{count}} bills", searchPlaceholder: "Search bill number or product", applyDates: "Apply date range", itemPreview: "{{count}} items · {{items}}", completed: "Completed", creditBill: "Credit bill", balanceDue: "Balance due", recordPayment: "Record payment", newSale: "Create a new sale", status: "Status", emptyTitle: "No bills found", emptyBody: "Try another date range or search term.", emptyFilteredBody: "Try clearing filters or choosing another date range or payment method.", loadFailed: "Bills could not be loaded.", loadMoreFailed: "Could not load more bills. Pull to refresh and try again.",
   },
   inventory: {
     customUnit: "Custom unit",
@@ -107,6 +108,8 @@ export default {
     noSku: "No SKU or barcode",
     emptyTitle: "No products yet",
     emptyBody: "Add your first product to start tracking stock.",
+    emptyFilteredTitle: "No matching products",
+    emptyFilteredBody: "Try changing or clearing your search, stock status, or category filter.",
     loadMore: "Load more",
     requiredFields: "Complete all required fields.",
     invalidNumbers: "Enter valid non-negative amounts.",
@@ -156,6 +159,7 @@ export default {
     productCount: "{{count}} products",
     inactive: "Inactive",
     noCategories: "No categories found.",
+    noCategoriesFiltered: "No matching categories found.",
     noHistory: "No stock movements yet.",
     noAlerts: "No low or out-of-stock products.",
     statusLabel: "Stock status",
@@ -221,6 +225,7 @@ export default {
     selectCustomerForUdhar: "Select a customer to record this Udhar credit bill.",
     changeCustomer: "Change",
     scannerWebUnavailable: "Camera barcode scanning works on Android and iOS devices. Use the search bar on web.",
+    emptyFilteredBody: "No products match your search or selected category.",
   },
   customers: {
     title: "Customer Khata",
@@ -241,6 +246,8 @@ export default {
     emptyTitle: "No customers yet",
     emptyBody: "Add a customer to track Udhar bills and credit payments.",
     emptyDueBody: "No customers currently have pending Udhar balances.",
+    emptyFilteredTitle: "No matching customers",
+    emptyFilteredBody: "Try another search term or clear your filter.",
     loadFailed: "Could not load Customer Khata.",
     saveFailed: "Could not save customer.",
     settled: "Settled",
@@ -261,7 +268,7 @@ export default {
     loggedInAs: "Signed in as {{name}}",
   },
   supplierPurchase: {
-    suppliers: "Suppliers", purchases: "Purchases", supplierPayments: "Supplier payments", searchSuppliers: "Search suppliers", searchPurchases: "Search reference or invoice", noSuppliers: "No suppliers found.", noPurchases: "No purchases yet.", noPayments: "No payments recorded.",
+    suppliers: "Suppliers", purchases: "Purchases", supplierPayments: "Supplier payments", searchSuppliers: "Search suppliers", searchPurchases: "Search reference or invoice", noSuppliers: "No suppliers found.", noPurchases: "No purchases yet.", noPayments: "No payments recorded.", emptyFilteredBody: "No records match your current search or filters.",
     outstanding: "Outstanding", addSupplier: "Add supplier", editSupplier: "Edit supplier", supplierDetails: "Supplier details", supplierName: "Supplier name", phone: "Phone number", contactPerson: "Contact person", alternatePhone: "Alternate phone", email: "Email", businessName: "Business name", gstNumber: "GSTIN", street: "Street address", city: "City", state: "State", pincode: "PIN code", notes: "Notes", requiredSupplier: "Supplier name and phone are required.", requiredSupplierName: "Supplier name is required.", invalidPhone: "Enter a valid phone number with at least 7 digits.", invalidEmail: "Enter a valid email address.", validationFailed: "Please correct the highlighted fields and try again.", saving: "Saving…", saveSupplier: "Save supplier", loadFailed: "Could not load data.", saveFailed: "Could not save changes.", duplicateTitle: "Possible duplicate", duplicateMessage: "A similar supplier already exists: {{name}}.", archiveSupplier: "Archive supplier", archiveConfirm: "Archive this supplier? Purchase history will be retained.", archive: "Archive", archivedInfo: "This supplier is archived and cannot be used for new purchases.", purchasesTotal: "Purchases", paid: "Paid", recentPurchases: "Recent purchases", newPurchase: "New purchase", error: "Error", status: { UNPAID: "Unpaid", PARTIALLY_PAID: "Part paid", PAID: "Paid" },
     purchaseDetails: "Purchase details", chooseSupplier: "Choose supplier", choosePurchase: "Choose purchase", amountToPaySupplier: "Amount to pay supplier", invoiceNumber: "Supplier invoice number", purchaseDate: "Purchase date", dueDate: "Due date", searchProducts: "Search products", addItems: "Add products", unit: "Unit", quantity: "Quantity", unitPrice: "Unit purchase price", discount: "Discount", totalDiscount: "Total discount", amountMode: "Amount", percentageMode: "Percentage", taxPercent: "Tax (%)", additionalDiscount: "Additional discount", additionalCharges: "Additional charges", previewTotal: "Estimated total", serverTotalHint: "Final totals and stock updates are calculated by the server.", paymentDate: "Payment date", initialPayment: "Initial payment (optional)", amount: "Amount", postPurchase: "Review and post purchase", purchaseRequired: "Choose a supplier and add at least one product.", invalidPurchaseLine: "Check quantities, prices, discounts, and tax rates.", total: "Total", subtotal: "Subtotal", tax: "Tax", invoice: "Invoice preview", noInvoice: "No supplier invoice number", recordPayment: "Record payment", cancelPurchase: "Cancel purchase", cancelConfirm: "Cancel this unpaid purchase and remove its stock from inventory?", cancelReason: "Cancelled from the mobile app", cancelFailed: "Could not cancel the purchase.", paymentHistory: "Payment history", shareInvoice: "Share invoice summary", purchaseInvoice: "Purchase summary", invoiceDisclaimer: "This is a DukaanVoice purchase summary, not the supplier's original tax invoice.", shareFailed: "Could not share invoice.", supplier: "Supplier",
     statusLabel: "Status", methods: { CASH: "Cash", UPI: "UPI", BANK_TRANSFER: "Bank transfer", CARD: "Card", CHEQUE: "Cheque", OTHER: "Other" }, recordStatus: { POSTED: "Posted", CANCELLED: "Cancelled", PAYMENT: "Payment", ACTIVE: "Active", ARCHIVED: "Archived" }, filter: { all: "All", true: "Active", false: "Archived" },

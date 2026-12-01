@@ -65,6 +65,16 @@ export function SupplierPaymentListScreen() {
     [token, paymentMethod, supplierId, dateFilters],
   );
   const rows = state.data?.items || [];
+  const hasActiveFilters = Boolean(
+    paymentMethod || supplierId || dateFilters.from || dateFilters.to,
+  );
+  const clearFilters = () => {
+    setPage(1);
+    setMethod("");
+    setSupplierId("");
+    setDateInputs({ from: "", to: "" });
+    setDateFilters({});
+  };
   const loadMore = async () => {
     if (loadingMore || page >= (state.data?.pagination?.pages || 1)) return;
     setLoadingMore(true);
@@ -205,7 +215,7 @@ export function SupplierPaymentListScreen() {
         <FlatList
           data={rows}
           keyExtractor={(item) => item.id}
-          contentContainerClassName="px-[18px] pb-10"
+          contentContainerClassName="px-[18px] pb-12"
           refreshControl={
             <RefreshControl
               refreshing={state.refreshing}
@@ -215,7 +225,23 @@ export function SupplierPaymentListScreen() {
               }}
             />
           }
-          ListEmptyComponent={<Empty text={t("supplierPurchase.noPayments")} />}
+          ListEmptyComponent={
+            <Empty
+              icon="cash-check"
+              title={t("supplierPurchase.noPayments")}
+              text={
+                hasActiveFilters
+                  ? t("supplierPurchase.emptyFilteredBody")
+                  : undefined
+              }
+              clearLabel={
+                hasActiveFilters ? t("common.clearFilters") : undefined
+              }
+              onClear={hasActiveFilters ? clearFilters : undefined}
+              actionLabel={t("supplierPurchase.recordPayment")}
+              onAction={() => router.push("/supplier-payments/new")}
+            />
+          }
           ListFooterComponent={
             page < (state.data?.pagination?.pages || 1) ? (
               <Button
@@ -228,7 +254,9 @@ export function SupplierPaymentListScreen() {
                 disabled={loadingMore}
                 onPress={loadMore}
               />
-            ) : null
+            ) : (
+              <View className="h-6" />
+            )
           }
           renderItem={({ item }) => (
             <Card onPress={() => router.push(`/supplier-payments/${item.id}`)}>

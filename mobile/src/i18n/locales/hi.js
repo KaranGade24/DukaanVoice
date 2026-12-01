@@ -10,6 +10,7 @@ export default {
     save: "सहेजें",
     edit: "संपादित करें",
     close: "बंद करें",
+    clearFilters: "फ़िल्टर हटाएँ",
   },
   validation: {
     alertTitle: "कृपया अपनी जानकारी जाँचें",
@@ -80,7 +81,7 @@ export default {
     title: "रिपोर्ट", shopSubtitle: "दुकान का प्रदर्शन", refresh: "रिपोर्ट रीफ़्रेश करें", today: "आज", week: "इस सप्ताह", month: "इस महीने", custom: "तारीखें", selectDates: "तारीख़ें चुनें", customHint: "अपनी अवधि देखने के लिए शुरू और आख़िरी तारीख़ दर्ज करें।", overview: "दुकान का सारांश", completedBills: "पूरी हुई बिक्री", sales: "कुल बिक्री", amountCollected: "प्राप्त राशि", receivedOnly: "इस अवधि में प्राप्त भुगतान", grossProfit: "सकल लाभ", profitCoverage: "{{count}} बिलों की लागत पूरी है · {{missing}} में लागत की जानकारी नहीं", bills: "बिल", billCount: "इस अवधि में {{count}} बिल", averageBill: "प्रति बिल औसत {{amount}}", stockValue: "मौजूदा स्टॉक मूल्य", productCount: "{{count}} सक्रिय उत्पाद", costCoverage: "लागत वाले उत्पाद", costCoverageHint: "{{count}} की खरीद लागत नहीं है", paymentSplit: "भुगतान के तरीके", noSales: "इस अवधि में कोई पूरी हुई बिक्री नहीं।", unpaidCredit: "उधार बाकी: {{count}} बिलों पर {{amount}}", accountingUnavailable: "अभी लाभ और खर्च उपलब्ध नहीं हैं, क्योंकि हर बिक्री के साथ खरीद लागत और खर्च दर्ज नहीं होते।", viewBills: "सभी बिल देखें", newSale: "नई बिक्री बनाएँ", loadFailed: "रिपोर्ट लोड नहीं हुई।",
   },
   salesHistory: {
-    title: "बिक्री इतिहास", moreLabel: "POS इतिहास", subtitle: "पूरे किए गए बिल", all: "सभी", billCount: "{{count}} बिल", searchPlaceholder: "बिल नंबर या उत्पाद खोजें", applyDates: "तारीख़ें लागू करें", itemPreview: "{{count}} उत्पाद · {{items}}", completed: "पूरा", creditBill: "उधार बिल", balanceDue: "बाकी राशि", recordPayment: "भुगतान दर्ज करें", newSale: "नई बिक्री बनाएँ", status: "स्थिति", emptyTitle: "कोई बिल नहीं मिला", emptyBody: "दूसरी तारीख़ें या खोज शब्द आज़माएँ।", loadFailed: "बिल लोड नहीं हुए।", loadMoreFailed: "और बिल लोड नहीं हुए। रीफ़्रेश करके फिर प्रयास करें।",
+    title: "बिक्री इतिहास", moreLabel: "POS इतिहास", subtitle: "पूरे किए गए बिल", all: "सभी", billCount: "{{count}} बिल", searchPlaceholder: "बिल नंबर या उत्पाद खोजें", applyDates: "तारीख़ें लागू करें", itemPreview: "{{count}} उत्पाद · {{items}}", completed: "पूरा", creditBill: "उधार बिल", balanceDue: "बाकी राशि", recordPayment: "भुगतान दर्ज करें", newSale: "नई बिक्री बनाएँ", status: "स्थिति", emptyTitle: "कोई बिल नहीं मिला", emptyBody: "दूसरी तारीख़ें या खोज शब्द आज़माएँ।", emptyFilteredBody: "फ़िल्टर हटाएँ या दूसरी तारीख़ या भुगतान का तरीका चुनें।", loadFailed: "बिल लोड नहीं हुए।", loadMoreFailed: "और बिल लोड नहीं हुए। रीफ़्रेश करके फिर प्रयास करें।",
   },
   inventory: {
     customUnit: "कस्टम इकाई",
@@ -107,6 +108,8 @@ export default {
     noSku: "SKU या बारकोड नहीं",
     emptyTitle: "अभी कोई उत्पाद नहीं",
     emptyBody: "स्टॉक ट्रैक करने के लिए पहला उत्पाद जोड़ें।",
+    emptyFilteredTitle: "कोई उत्पाद नहीं मिला",
+    emptyFilteredBody: "खोज, स्टॉक स्थिति या श्रेणी फ़िल्टर बदलें या हटाएँ।",
     loadMore: "और लोड करें",
     requiredFields: "सभी आवश्यक फ़ील्ड भरें।",
     invalidNumbers: "शून्य या उससे बड़ी सही राशि दर्ज करें।",
@@ -154,6 +157,7 @@ export default {
     productCount: "{{count}} उत्पाद",
     inactive: "निष्क्रिय",
     noCategories: "कोई श्रेणी नहीं मिली।",
+    noCategoriesFiltered: "कोई मेल खाती श्रेणी नहीं मिली।",
     noHistory: "अभी कोई स्टॉक बदलाव नहीं।",
     noAlerts: "कम या खत्म स्टॉक वाला उत्पाद नहीं।",
     statusLabel: "स्टॉक स्थिति",
@@ -219,6 +223,7 @@ export default {
     selectCustomerForUdhar: "उधार बिल दर्ज करने के लिए ग्राहक चुनें।",
     changeCustomer: "बदलें",
     scannerWebUnavailable: "बारकोड स्कैनिंग Android और iOS पर उपलब्ध है। वेब पर खोज बॉक्स का उपयोग करें।",
+    emptyFilteredBody: "आपकी खोज या चुनी गई श्रेणी से कोई उत्पाद नहीं मिला।",
   },
   customers: {
     title: "ग्राहक खाता",
@@ -239,6 +244,8 @@ export default {
     emptyTitle: "अभी कोई ग्राहक नहीं",
     emptyBody: "उधार बिल और भुगतान ट्रैक करने के लिए ग्राहक जोड़ें।",
     emptyDueBody: "किसी ग्राहक पर अभी कोई उधार बाकी नहीं है।",
+    emptyFilteredTitle: "कोई ग्राहक नहीं मिला",
+    emptyFilteredBody: "दूसरा खोज शब्द आज़माएँ या फ़िल्टर हटाएँ।",
     loadFailed: "ग्राहक खाता लोड नहीं हो सका।",
     saveFailed: "ग्राहक सहेजा नहीं जा सका।",
     settled: "हिसाब साफ़",
@@ -259,7 +266,7 @@ export default {
     loggedInAs: "{{name}} के रूप में लॉग इन",
   },
   supplierPurchase: {
-    suppliers: "आपूर्तिकर्ता", purchases: "खरीद", supplierPayments: "आपूर्तिकर्ता भुगतान", searchSuppliers: "आपूर्तिकर्ता खोजें", searchPurchases: "संदर्भ या बिल खोजें", noSuppliers: "कोई आपूर्तिकर्ता नहीं मिला।", noPurchases: "अभी कोई खरीद नहीं है।", noPayments: "कोई भुगतान दर्ज नहीं है।", outstanding: "बाकी राशि", addSupplier: "आपूर्तिकर्ता जोड़ें", editSupplier: "आपूर्तिकर्ता संपादित करें", supplierDetails: "आपूर्तिकर्ता विवरण", supplierName: "आपूर्तिकर्ता का नाम", phone: "फोन नंबर", contactPerson: "संपर्क व्यक्ति", alternatePhone: "वैकल्पिक फोन", email: "ईमेल", businessName: "व्यवसाय का नाम", gstNumber: "GSTIN", street: "पता", city: "शहर", state: "राज्य", pincode: "पिन कोड", notes: "टिप्पणियाँ", requiredSupplier: "आपूर्तिकर्ता का नाम और फोन आवश्यक है।", requiredSupplierName: "आपूर्तिकर्ता का नाम आवश्यक है।", invalidPhone: "कम से कम 7 अंकों वाला सही फोन नंबर दर्ज करें।", invalidEmail: "सही ईमेल पता दर्ज करें।", validationFailed: "हाइलाइट किए गए फ़ील्ड ठीक करके फिर प्रयास करें।", saving: "सहेजा जा रहा है…", saveSupplier: "आपूर्तिकर्ता सहेजें", loadFailed: "जानकारी लोड नहीं हुई।", saveFailed: "बदलाव सहेजे नहीं जा सके।", duplicateTitle: "संभावित डुप्लिकेट", duplicateMessage: "ऐसा मिलता-जुलता आपूर्तिकर्ता मौजूद है: {{name}}।", archiveSupplier: "आपूर्तिकर्ता संग्रहित करें", archiveConfirm: "आपूर्तिकर्ता संग्रहित करें? खरीद इतिहास सुरक्षित रहेगा।", archive: "संग्रहित करें", archivedInfo: "यह आपूर्तिकर्ता संग्रहित है और नई खरीद में उपयोग नहीं हो सकता।", purchasesTotal: "खरीद", paid: "भुगतान किया", recentPurchases: "हाल की खरीद", newPurchase: "नई खरीद", error: "त्रुटि", filter: { all: "सभी", true: "सक्रिय", false: "संग्रहित" }, status: { UNPAID: "बाकी", PARTIALLY_PAID: "आंशिक भुगतान", PAID: "भुगतान पूरा" },
+    suppliers: "आपूर्तिकर्ता", purchases: "खरीद", supplierPayments: "आपूर्तिकर्ता भुगतान", searchSuppliers: "आपूर्तिकर्ता खोजें", searchPurchases: "संदर्भ या बिल खोजें", noSuppliers: "कोई आपूर्तिकर्ता नहीं मिला।", noPurchases: "अभी कोई खरीद नहीं है।", noPayments: "कोई भुगतान दर्ज नहीं है।", emptyFilteredBody: "मौजूदा खोज या फ़िल्टर से कोई रिकॉर्ड नहीं मिला।", outstanding: "बाकी राशि", addSupplier: "आपूर्तिकर्ता जोड़ें", editSupplier: "आपूर्तिकर्ता संपादित करें", supplierDetails: "आपूर्तिकर्ता विवरण", supplierName: "आपूर्तिकर्ता का नाम", phone: "फोन नंबर", contactPerson: "संपर्क व्यक्ति", alternatePhone: "वैकल्पिक फोन", email: "ईमेल", businessName: "व्यवसाय का नाम", gstNumber: "GSTIN", street: "पता", city: "शहर", state: "राज्य", pincode: "पिन कोड", notes: "टिप्पणियाँ", requiredSupplier: "आपूर्तिकर्ता का नाम और फोन आवश्यक है।", requiredSupplierName: "आपूर्तिकर्ता का नाम आवश्यक है।", invalidPhone: "कम से कम 7 अंकों वाला सही फोन नंबर दर्ज करें।", invalidEmail: "सही ईमेल पता दर्ज करें।", validationFailed: "हाइलाइट किए गए फ़ील्ड ठीक करके फिर प्रयास करें।", saving: "सहेजा जा रहा है…", saveSupplier: "आपूर्तिकर्ता सहेजें", loadFailed: "जानकारी लोड नहीं हुई।", saveFailed: "बदलाव सहेजे नहीं जा सके।", duplicateTitle: "संभावित डुप्लिकेट", duplicateMessage: "ऐसा मिलता-जुलता आपूर्तिकर्ता मौजूद है: {{name}}।", archiveSupplier: "आपूर्तिकर्ता संग्रहित करें", archiveConfirm: "आपूर्तिकर्ता संग्रहित करें? खरीद इतिहास सुरक्षित रहेगा।", archive: "संग्रहित करें", archivedInfo: "यह आपूर्तिकर्ता संग्रहित है और नई खरीद में उपयोग नहीं हो सकता।", purchasesTotal: "खरीद", paid: "भुगतान किया", recentPurchases: "हाल की खरीद", newPurchase: "नई खरीद", error: "त्रुटि", filter: { all: "सभी", true: "सक्रिय", false: "संग्रहित" }, status: { UNPAID: "बाकी", PARTIALLY_PAID: "आंशिक भुगतान", PAID: "भुगतान पूरा" },
     purchaseDetails: "खरीद विवरण", chooseSupplier: "आपूर्तिकर्ता चुनें", choosePurchase: "खरीद चुनें", amountToPaySupplier: "आपूर्तिकर्ता को भुगतान की राशि", invoiceNumber: "आपूर्तिकर्ता बिल नंबर", purchaseDate: "खरीद तारीख", dueDate: "देय तारीख", searchProducts: "उत्पाद खोजें", addItems: "उत्पाद जोड़ें", unit: "इकाई", quantity: "मात्रा", unitPrice: "प्रति इकाई खरीद मूल्य", discount: "छूट", totalDiscount: "कुल छूट", amountMode: "राशि", percentageMode: "प्रतिशत", taxPercent: "कर (%)", additionalDiscount: "अतिरिक्त छूट", additionalCharges: "अतिरिक्त शुल्क", previewTotal: "अनुमानित कुल", serverTotalHint: "अंतिम कुल और स्टॉक सर्वर पर गणना किए जाते हैं।", paymentDate: "भुगतान तारीख", initialPayment: "प्रारंभिक भुगतान (वैकल्पिक)", amount: "राशि", postPurchase: "समीक्षा करके खरीद दर्ज करें", purchaseRequired: "आपूर्तिकर्ता चुनें और कम से कम एक उत्पाद जोड़ें।", invalidPurchaseLine: "मात्रा, मूल्य, छूट और कर दर जाँचें।", total: "कुल", subtotal: "उप-योग", tax: "कर", invoice: "बिल पूर्वावलोकन", noInvoice: "आपूर्तिकर्ता बिल नंबर नहीं है", recordPayment: "भुगतान दर्ज करें", cancelPurchase: "खरीद रद्द करें", cancelConfirm: "यह बिना भुगतान वाली खरीद रद्द करके उसका स्टॉक हटाएँ?", cancelReason: "मोबाइल ऐप से रद्द किया गया", cancelFailed: "खरीद रद्द नहीं हो सकी।", paymentHistory: "भुगतान इतिहास", shareInvoice: "बिल सारांश साझा करें", purchaseInvoice: "खरीद सारांश", invoiceDisclaimer: "यह DukaanVoice खरीद सारांश है, आपूर्तिकर्ता का मूल कर बिल नहीं।", shareFailed: "बिल साझा नहीं हो सका।", supplier: "आपूर्तिकर्ता", methods: { CASH: "नकद", UPI: "UPI", BANK_TRANSFER: "बैंक ट्रांसफर", CARD: "कार्ड", CHEQUE: "चेक", OTHER: "अन्य" }, paymentDetails: "भुगतान विवरण", remaining: "बाकी शेष", reference: "लेन-देन संदर्भ", transactionReferencePlaceholder: "जैसे UPI UTR या बैंक संदर्भ", transactionReferenceHelp: "वैकल्पिक: भुगतान को बाद में खोजने के लिए UPI UTR, बैंक संदर्भ, चेक नंबर या रसीद ID दर्ज करें।", paymentAmountInvalid: "बकाया खरीद चुनें और शेष राशि के भीतर रकम भरें।", confirmPayment: "भुगतान की पुष्टि करें", fromDate: "से YYYY-MM-DD", toDate: "तक YYYY-MM-DD", loadMore: "और लोड करें", applyFilters: "लागू करें", statusLabel: "स्थिति", recordStatus: { POSTED: "दर्ज", CANCELLED: "रद्द", PAYMENT: "भुगतान", ACTIVE: "सक्रिय", ARCHIVED: "संग्रहित" },
   },
 };

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -9,7 +9,6 @@ import {
   RefreshControl,
   Text,
   TextInput,
-  useWindowDimensions,
   View,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -19,13 +18,13 @@ import { useAuth } from "../../context/AuthContext";
 import * as inventoryService from "../../services/inventoryService";
 import theme from "../../constants/theme";
 import KeyboardAwareList from "../../components/keyboard/KeyboardAwareList";
+import EmptyState from "../../components/common/EmptyState";
 
 const filters = ["all", "inStock", "lowStock", "outOfStock"];
 const formatMoney = (value) =>
   `₹${Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 export default function InventoryScreen() {
-  const { height } = useWindowDimensions();
   const { t } = useTranslation();
   const router = useRouter();
   const params = useLocalSearchParams();
@@ -34,64 +33,119 @@ export default function InventoryScreen() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [categoryId, setCategoryId] = useState(String(params.categoryId || ""));
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [listLoading, setListLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const requestId = useRef(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setAppliedSearch(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const load = useCallback(
-    async (nextPage = 1, append = false) => {
+    async (nextPage = 1, append = false, refresh = false) => {
+      if (!token) return;
+      const current = ++requestId.current;
       setError("");
+      if (!append && !refresh) setListLoading(true);
+      if (append) setLoadingMore(true);
       try {
         const [overview, list, groups] = await Promise.all([
           inventoryService.getSummary(token),
           inventoryService.getProducts(token, {
             page: nextPage,
             limit: 20,
-            search: search.trim(),
+            search: appliedSearch,
             status,
             categoryId,
           }),
           inventoryService.getCategories(token),
         ]);
+        if (current !== requestId.current) return;
         setSummary(overview);
-        setProducts((current) =>
-          append ? [...current, ...list.items] : list.items,
+        setProducts((currentItems) =>
+          append ? [...currentItems, ...list.items] : list.items,
         );
         setCategories(groups);
         setPage(list.page);
         setPages(list.pages);
-        setLoading(false);
       } catch (requestError) {
-        setError(requestError.message);
-        setLoading(false);
+        if (current === requestId.current) setError(requestError.message);
+      } finally {
+        if (current === requestId.current) {
+          setLoading(false);
+          setListLoading(false);
+          setLoadingMore(false);
+          setRefreshing(false);
+        }
       }
     },
-    [token, search, status, categoryId],
+    [token, appliedSearch, status, categoryId],
   );
 
   useFocusEffect(
     useCallback(() => {
-      setLoading(true);
-      load(1);
+      load(1, false, false);
     }, [load]),
   );
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setLoading(true);
-      load(1);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [search, status, load]);
   const refresh = async () => {
     setRefreshing(true);
-    await load(1);
-    setRefreshing(false);
+    await load(1, false, true);
   };
+
+  const handleSearchChange = (text) => {
+    setSearch(text);
+    setPage(1);
+    setProducts([]);
+    setListLoading(true);
+    if (text.trim() === appliedSearch) {
+      load(1, false, false);
+    }
+  };
+
+  const handleSelectStatus = (nextStatus) => {
+    if (nextStatus === status) return;
+    setStatus(nextStatus);
+    setPage(1);
+    setProducts([]);
+    setListLoading(true);
+  };
+
+  const handleSelectCategory = (nextCategoryId) => {
+    if (nextCategoryId === categoryId) return;
+    setCategoryId(nextCategoryId);
+    setPage(1);
+    setProducts([]);
+    setListLoading(true);
+  };
+
+  const handleClearFilters = () => {
+    const alreadyClear =
+      !search && !appliedSearch && status === "all" && !categoryId;
+    setSearch("");
+    setAppliedSearch("");
+    setStatus("all");
+    setCategoryId("");
+    setPage(1);
+    setProducts([]);
+    setListLoading(true);
+    if (alreadyClear) {
+      load(1, false, false);
+    }
+  };
+
+  const hasActiveFilters = Boolean(
+    appliedSearch || status !== "all" || categoryId,
+  );
 
   const quickActions = [
     {
@@ -228,14 +282,14 @@ export default function InventoryScreen() {
   };
   if (loading && !summary)
     return (
-      <View className="flex-1 bg-background">
+      <View className="flex-1 items-center justify-center bg-background">
         <ActivityIndicator size="large" color={theme.colors.primary} />
       </View>
     );
   return (
     <View className="flex-1 bg-background">
       <KeyboardAvoidingView
-        style={{ height: height - 56 }}
+        className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 20}
       >
@@ -249,7 +303,7 @@ export default function InventoryScreen() {
           data={products}
           keyExtractor={(item) => item.id}
           renderItem={renderProduct}
-          contentContainerClassName="px-4 pb-5"
+          contentContainerClassName="px-4 pb-10"
           ListHeaderComponent={
             <>
               <View className="flex-row items-center justify-between pt-2.5 pb-3.5">
@@ -334,12 +388,26 @@ export default function InventoryScreen() {
                 />
                 <TextInput
                   value={search}
-                  onChangeText={setSearch}
+                  onChangeText={handleSearchChange}
                   placeholder={t("inventory.searchPlaceholder")}
                   placeholderTextColor={theme.colors.muted}
                   className="min-w-0 flex-1 py-0 text-sm text-text-primary"
                   returnKeyType="search"
                 />
+                {search ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("pos.clearSearch")}
+                    onPress={() => handleSearchChange("")}
+                    className="p-1"
+                  >
+                    <MaterialCommunityIcons
+                      name="close-circle"
+                      size={19}
+                      color={theme.colors.muted}
+                    />
+                  </Pressable>
+                ) : null}
               </View>
               <FlatList
                 horizontal
@@ -349,10 +417,7 @@ export default function InventoryScreen() {
                 contentContainerClassName="gap-2 py-3"
                 renderItem={({ item }) => (
                   <Pressable
-                    onPress={() => {
-                      setStatus(item);
-                      setPage(1);
-                    }}
+                    onPress={() => handleSelectStatus(item)}
                     className={
                       status === item
                         ? "min-h-9 justify-center rounded-lg bg-primary px-3.25"
@@ -387,7 +452,7 @@ export default function InventoryScreen() {
                   contentContainerClassName="gap-2 py-3"
                   renderItem={({ item }) => (
                     <Pressable
-                      onPress={() => setCategoryId(item.id)}
+                      onPress={() => handleSelectCategory(item.id)}
                       className={
                         categoryId === item.id
                           ? "min-h-9 justify-center rounded-lg bg-primary px-3.25"
@@ -410,8 +475,8 @@ export default function InventoryScreen() {
               ) : null}
               {error ? (
                 <Pressable
-                  onPress={() => load(1)}
-                  className="rounded-[10px] bg-error-bg p-3"
+                  onPress={() => load(1, false, false)}
+                  className="mb-2 rounded-[10px] bg-error-bg p-3"
                 >
                   <Text className="text-xs leading-4.25 text-error">
                     {error} · {t("common.retry")}
@@ -421,43 +486,50 @@ export default function InventoryScreen() {
             </>
           }
           ListEmptyComponent={
-            !loading ? (
-              <View className="items-center gap-2 py-8.75">
-                <MaterialCommunityIcons
-                  name="package-variant"
-                  size={34}
-                  color={theme.colors.muted}
-                />
-                <Text className="text-lg font-semibold leading-6 text-text-primary">
-                  {t("inventory.emptyTitle")}
-                </Text>
-                <Text className="mt-0.75 text-xs leading-4.25 text-text-secondary">
-                  {t("inventory.emptyBody")}
-                </Text>
-                <Pressable
-                  onPress={() => router.push("/products/new")}
-                  className="mt-2 min-h-12 justify-center rounded-xl bg-primary px-5"
-                >
-                  <Text className="font-bold text-white">
-                    {t("inventory.addProduct")}
-                  </Text>
-                </Pressable>
+            listLoading || search.trim() !== appliedSearch ? (
+              <View className="items-center justify-center py-12">
+                <ActivityIndicator size="large" color={theme.colors.primary} />
               </View>
-            ) : null
+            ) : (
+              <EmptyState
+                icon="package-variant"
+                title={
+                  hasActiveFilters
+                    ? t("inventory.emptyFilteredTitle")
+                    : t("inventory.emptyTitle")
+                }
+                body={
+                  hasActiveFilters
+                    ? t("inventory.emptyFilteredBody")
+                    : t("inventory.emptyBody")
+                }
+                clearLabel={
+                  hasActiveFilters ? t("common.clearFilters") : undefined
+                }
+                onClear={hasActiveFilters ? handleClearFilters : undefined}
+                actionLabel={t("inventory.addProduct")}
+                onAction={() => router.push("/products/new")}
+              />
+            )
           }
           ListFooterComponent={
-            page < pages ? (
-              <Pressable
-                className="items-center p-3.75"
-                onPress={() => load(page + 1, true)}
-              >
-                <Text className="font-bold text-primary">
-                  {t("inventory.loadMore")}
-                </Text>
-              </Pressable>
-            ) : (
-              <View className="h-6" />
-            )
+            <View className="pb-10">
+              {page < pages ? (
+                <Pressable
+                  disabled={loadingMore}
+                  className="items-center p-3.75"
+                  onPress={() => load(page + 1, true, false)}
+                >
+                  {loadingMore ? (
+                    <ActivityIndicator color={theme.colors.primary} />
+                  ) : (
+                    <Text className="font-bold text-primary">
+                      {t("inventory.loadMore")}
+                    </Text>
+                  )}
+                </Pressable>
+              ) : null}
+            </View>
           }
           refreshControl={
             <RefreshControl

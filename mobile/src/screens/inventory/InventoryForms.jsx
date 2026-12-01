@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -7,10 +7,10 @@ import {
   Modal,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
-  useWindowDimensions,
   View,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -27,6 +27,7 @@ import * as api from "../../services/inventoryService";
 import { showValidationAlert } from "../../utils/validationAlert";
 import theme from "../../constants/theme";
 import KeyboardAwareScroll from "../../components/keyboard/KeyboardAwareScroll";
+import EmptyState from "../../components/common/EmptyState";
 
 const units = [
   "piece",
@@ -48,7 +49,6 @@ const hasPrecision = (value, places) => {
 
 function Page({ title, children }) {
   const router = useRouter();
-  const { height } = useWindowDimensions();
 
   return (
     <View className="flex-1 bg-background">
@@ -68,7 +68,7 @@ function Page({ title, children }) {
         </Text>
       </View>
       <KeyboardAvoidingView
-        style={{ height: height - 56 }}
+        className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 40}
       >
@@ -132,7 +132,6 @@ function Button({ label, onPress, disabled = false, secondary = false }) {
 }
 
 export function ProductFormScreen() {
-  const { height } = useWindowDimensions();
   const { t } = useTranslation();
   const router = useRouter();
   const { token } = useAuth();
@@ -292,7 +291,7 @@ export function ProductFormScreen() {
         enableOnAndroid
         enableAutomaticScroll
         extraScrollHeight={16}
-        contentContainerClassName="gap-3 p-4 pb-[30px]"
+        contentContainerClassName="gap-3 p-4 pb-12"
         keyboardShouldPersistTaps="handled"
       >
         <Field
@@ -439,8 +438,7 @@ export function ProductFormScreen() {
         onRequestClose={() => setCategoryModal(false)}
       >
         <KeyboardAvoidingView
-          className="justify-end"
-          style={{ height: height - 56 }}
+          className="flex-1 justify-end"
           behavior={Platform.OS === "ios" ? "padding" : "height"}
           keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 20}
         >
@@ -510,23 +508,71 @@ export function CategoryListScreen() {
   const { token } = useAuth();
   const [items, setItems] = useState([]);
   const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
-  const load = useCallback(async () => {
-    try {
+  const requestId = useRef(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setAppliedSearch(search.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const load = useCallback(
+    async (refresh = false) => {
+      if (!token) return;
+      const current = ++requestId.current;
+      if (refresh) setRefreshing(true);
+      else setLoading(true);
       setError("");
-      setItems(
-        await api.getCategories(token, { search, includeInactive: true }),
-      );
-    } catch (e) {
-      showValidationAlert(e, t("validation.alertTitle"));
-      setError(e.message);
-    }
-  }, [token, search]);
+      try {
+        const result = await api.getCategories(token, {
+          search: appliedSearch,
+          includeInactive: true,
+        });
+        if (current === requestId.current) setItems(result || []);
+      } catch (e) {
+        if (current === requestId.current) {
+          showValidationAlert(e, t("validation.alertTitle"));
+          setError(e.message);
+        }
+      } finally {
+        if (current === requestId.current) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    },
+    [token, appliedSearch, t],
+  );
+
   useFocusEffect(
     useCallback(() => {
-      load();
+      load(false);
     }, [load]),
   );
+
+  const handleSearchChange = (text) => {
+    setSearch(text);
+    setItems([]);
+    setLoading(true);
+    if (text.trim() === appliedSearch) {
+      load(false);
+    }
+  };
+
+  const handleClearSearch = () => {
+    const alreadyClear = !search && !appliedSearch;
+    setSearch("");
+    setAppliedSearch("");
+    setItems([]);
+    setLoading(true);
+    if (alreadyClear) {
+      load(false);
+    }
+  };
+
   const remove = (item) =>
     Alert.alert(
       t("inventory.deleteCategory"),
@@ -539,7 +585,7 @@ export function CategoryListScreen() {
           onPress: async () => {
             try {
               await api.deleteCategory(token, item.id);
-              await load();
+              await load(true);
             } catch (e) {
               showValidationAlert(e, t("validation.alertTitle"));
               setError(e.message);
@@ -551,7 +597,7 @@ export function CategoryListScreen() {
   const deactivate = async (item) => {
     try {
       await api.updateCategory(token, item.id, { isActive: !item.isActive });
-      await load();
+      await load(true);
     } catch (e) {
       showValidationAlert(e, t("validation.alertTitle"));
       setError(e.message);
@@ -559,13 +605,35 @@ export function CategoryListScreen() {
   };
   return (
     <Page title={t("inventory.categories")}>
-      <View className="gap-3 p-4 pb-7.5">
-        <TextInput
-          value={search}
-          onChangeText={setSearch}
-          placeholder={t("inventory.searchCategories")}
-          className="min-h-12 rounded-[10px] border border-border bg-white px-3 text-[15px] text-text-primary"
-        />
+      <View className="gap-3 p-4 pb-3">
+        <View className="min-h-12 flex-row items-center gap-2 rounded-[10px] border border-border bg-white px-3">
+          <MaterialCommunityIcons
+            name="magnify"
+            size={20}
+            color={theme.colors.muted}
+          />
+          <TextInput
+            value={search}
+            onChangeText={handleSearchChange}
+            placeholder={t("inventory.searchCategories")}
+            placeholderTextColor={theme.colors.muted}
+            className="min-w-0 flex-1 py-2 text-[15px] text-text-primary"
+          />
+          {search ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("pos.clearSearch")}
+              onPress={handleClearSearch}
+              className="p-1"
+            >
+              <MaterialCommunityIcons
+                name="close-circle"
+                size={19}
+                color={theme.colors.muted}
+              />
+            </Pressable>
+          ) : null}
+        </View>
         <Button
           label={`＋ ${t("inventory.addCategory")}`}
           onPress={() => router.push("/categories/new")}
@@ -577,7 +645,15 @@ export function CategoryListScreen() {
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
-        contentContainerClassName="gap-[9px] p-4"
+        contentContainerClassName="gap-[9px] p-4 pb-12"
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => load(true)}
+            tintColor={theme.colors.primary}
+          />
+        }
         renderItem={({ item }) => (
           <View className="min-h-bottom-nav flex-row items-center gap-0.75 rounded-xl border border-border bg-white p-3">
             <Pressable
@@ -635,10 +711,26 @@ export function CategoryListScreen() {
           </View>
         )}
         ListEmptyComponent={
-          <Text className="p-6 text-center text-sm leading-5 text-text-secondary">
-            {t("inventory.noCategories")}
-          </Text>
+          loading || search.trim() !== appliedSearch ? (
+            <View className="items-center justify-center py-12">
+              <ActivityIndicator size="large" color={theme.colors.primary} />
+            </View>
+          ) : (
+            <EmptyState
+              icon="shape-outline"
+              title={
+                appliedSearch
+                  ? t("inventory.noCategoriesFiltered")
+                  : t("inventory.noCategories")
+              }
+              clearLabel={appliedSearch ? t("common.clearFilters") : undefined}
+              onClear={appliedSearch ? handleClearSearch : undefined}
+              actionLabel={t("inventory.addCategory")}
+              onAction={() => router.push("/categories/new")}
+            />
+          )
         }
+        ListFooterComponent={<View className="h-6" />}
       />
     </Page>
   );
@@ -700,7 +792,7 @@ export function CategoryFormScreen() {
         enableOnAndroid
         enableAutomaticScroll
         extraScrollHeight={16}
-        contentContainerClassName="gap-3 p-4 pb-[30px]"
+        contentContainerClassName="gap-3 p-4 pb-12"
         keyboardShouldPersistTaps="handled"
       >
         <Field
@@ -823,7 +915,7 @@ export function StockOperationScreen() {
         enableOnAndroid
         enableAutomaticScroll
         extraScrollHeight={16}
-        contentContainerClassName="gap-3 p-4 pb-[30px]"
+        contentContainerClassName="gap-3 p-4 pb-12"
         keyboardShouldPersistTaps="handled"
       >
         <Text className="text-xs leading-4.25 font-semibold text-text-primary">
@@ -1012,7 +1104,7 @@ export function ProductDetailsScreen() {
           )}
         </View>
       ) : (
-        <ScrollView contentContainerClassName="gap-3 p-4 pb-[30px]">
+        <ScrollView contentContainerClassName="gap-3 p-4 pb-12">
           <View className="h-19 w-19 self-center items-center justify-center rounded-sheet bg-surface-tint">
             <MaterialCommunityIcons
               name="package-variant-closed"
@@ -1106,22 +1198,42 @@ export function HistoryScreen() {
   const { token } = useAuth();
   const params = useLocalSearchParams();
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
-  const load = useCallback(async () => {
-    try {
-      const data = await api.getStockHistory(token, {
-        limit: 100,
-        ...(params.productId ? { productId: String(params.productId) } : {}),
-      });
-      setItems(data.items);
-    } catch (e) {
-      showValidationAlert(e, t("validation.alertTitle"));
-      setError(e.message);
-    }
-  }, [token, params.productId]);
+  const requestId = useRef(0);
+  const load = useCallback(
+    async (refresh = false) => {
+      if (!token) return;
+      const current = ++requestId.current;
+      if (refresh) setRefreshing(true);
+      else setLoading(true);
+      setError("");
+      try {
+        const data = await api.getStockHistory(token, {
+          limit: 100,
+          ...(params.productId
+            ? { productId: String(params.productId) }
+            : {}),
+        });
+        if (current === requestId.current) setItems(data.items || []);
+      } catch (e) {
+        if (current === requestId.current) {
+          showValidationAlert(e, t("validation.alertTitle"));
+          setError(e.message);
+        }
+      } finally {
+        if (current === requestId.current) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    },
+    [token, params.productId, t],
+  );
   useFocusEffect(
     useCallback(() => {
-      load();
+      load(false);
     }, [load]),
   );
   return (
@@ -1129,7 +1241,14 @@ export function HistoryScreen() {
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
-        contentContainerClassName="gap-[9px] p-4"
+        contentContainerClassName="gap-[9px] p-4 pb-12"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => load(true)}
+            tintColor={theme.colors.primary}
+          />
+        }
         renderItem={({ item }) => (
           <View className="gap-1 rounded-xl border border-border bg-white p-3.25">
             <View className="flex-row justify-between gap-2.5">
@@ -1155,10 +1274,20 @@ export function HistoryScreen() {
           </View>
         )}
         ListEmptyComponent={
-          <Text className="p-6 text-center text-sm leading-5 text-text-secondary">
-            {error || t("inventory.noHistory")}
-          </Text>
+          loading ? (
+            <View className="items-center justify-center py-12">
+              <ActivityIndicator size="large" color={theme.colors.primary} />
+            </View>
+          ) : (
+            <EmptyState
+              icon="history"
+              title={error || t("inventory.noHistory")}
+              actionLabel={error ? t("common.retry") : undefined}
+              onAction={error ? () => load(false) : undefined}
+            />
+          )
         }
+        ListFooterComponent={<View className="h-6" />}
       />
     </Page>
   );
@@ -1169,21 +1298,49 @@ export function AlertsScreen() {
   const router = useRouter();
   const { token } = useAuth();
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const requestId = useRef(0);
+  const load = useCallback(
+    async (refresh = false) => {
+      if (!token) return;
+      const current = ++requestId.current;
+      if (refresh) setRefreshing(true);
+      else setLoading(true);
+      setError("");
+      try {
+        const data = await api.getAlerts(token, { limit: 100 });
+        if (current === requestId.current) setItems(data.items || []);
+      } catch (e) {
+        if (current === requestId.current) setError(e.message);
+      } finally {
+        if (current === requestId.current) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    },
+    [token],
+  );
   useFocusEffect(
     useCallback(() => {
-      api
-        .getAlerts(token, { limit: 100 })
-        .then((data) => setItems(data.items || []))
-        .catch((e) => setError(e.message));
-    }, [token]),
+      load(false);
+    }, [load]),
   );
   return (
     <Page title={t("inventory.alerts")}>
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
-        contentContainerClassName="gap-[9px] p-4"
+        contentContainerClassName="gap-[9px] p-4 pb-12"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => load(true)}
+            tintColor={theme.colors.primary}
+          />
+        }
         renderItem={({ item }) => (
           <View className="min-h-bottom-nav flex-row items-center gap-0.75 rounded-xl border border-border bg-white p-3">
             <View className="flex-1">
@@ -1211,10 +1368,22 @@ export function AlertsScreen() {
           </View>
         )}
         ListEmptyComponent={
-          <Text className="p-6 text-center text-sm leading-5 text-text-secondary">
-            {error || t("inventory.noAlerts")}
-          </Text>
+          loading ? (
+            <View className="items-center justify-center py-12">
+              <ActivityIndicator size="large" color={theme.colors.primary} />
+            </View>
+          ) : (
+            <EmptyState
+              icon="bell-check-outline"
+              title={error || t("inventory.noAlerts")}
+              actionLabel={error ? t("common.retry") : t("inventory.stockIn")}
+              onAction={
+                error ? () => load(false) : () => router.push("/stock/in")
+              }
+            />
+          )
         }
+        ListFooterComponent={<View className="h-6" />}
       />
     </Page>
   );

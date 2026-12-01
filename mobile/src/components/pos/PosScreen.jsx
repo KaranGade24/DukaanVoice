@@ -31,6 +31,7 @@ import BarcodeScannerModal from "./BarcodeScannerModal";
 import SaleSummary from "../sales/SaleSummary";
 import { printReceipt, shareReceiptPdf } from "../../utils/receipt";
 import { showAlert } from "../../utils/dialog";
+import EmptyState from "../common/EmptyState";
 
 const toMinor = (value) => Math.round(Number(value) * 100);
 
@@ -334,7 +335,7 @@ export default function PosScreen() {
             keyExtractor={(product) => product.id}
             numColumns={2}
             columnWrapperStyle={{ paddingHorizontal: 12, gap: 10 }}
-            contentContainerClassName="pb-3"
+            contentContainerClassName="pb-8"
             keyboardShouldPersistTaps="handled"
             refreshControl={
               <RefreshControl
@@ -352,9 +353,31 @@ export default function PosScreen() {
                   className="my-6"
                 />
               ) : (
-                <Text className="p-5.5 text-center text-text-secondary">
-                  {t("pos.noProducts")}
-                </Text>
+                <EmptyState
+                  compact
+                  icon="package-variant"
+                  title={t("pos.noProducts")}
+                  body={
+                    search.trim() || categoryId
+                      ? t("pos.emptyFilteredBody")
+                      : t("inventory.emptyBody")
+                  }
+                  clearLabel={
+                    search.trim() || categoryId
+                      ? t("common.clearFilters")
+                      : undefined
+                  }
+                  onClear={
+                    search.trim() || categoryId
+                      ? () => {
+                          setSearch("");
+                          setCategoryId("");
+                        }
+                      : undefined
+                  }
+                  actionLabel={t("inventory.addProduct")}
+                  onAction={() => router.push("/products/new")}
+                />
               )
             }
           />

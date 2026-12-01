@@ -18,6 +18,7 @@ import { useAuth } from "../../context/AuthContext";
 import theme from "../../constants/theme";
 import { createCustomer, getCustomers } from "../../services/customerService";
 import { showAlert } from "../../utils/dialog";
+import EmptyState from "../common/EmptyState";
 
 const money = (value) =>
   `₹${Number(value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -54,8 +55,12 @@ export default function CustomerListScreen() {
     async (refresh = false) => {
       if (!token) return;
       const current = ++requestId.current;
-      if (refresh) setRefreshing(true);
-      else setLoading(true);
+      if (refresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+        setItems([]);
+      }
       setError("");
       try {
         const result = await getCustomers(token, {
@@ -86,9 +91,39 @@ export default function CustomerListScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      load();
+      load(false);
     }, [load]),
   );
+
+  const handleSearchChange = (text) => {
+    setSearch(text);
+    setItems([]);
+    setLoading(true);
+    if (text.trim() === appliedSearch) {
+      load(false);
+    }
+  };
+
+  const handleSelectFilter = (nextFilter) => {
+    if (nextFilter === filter) return;
+    setFilter(nextFilter);
+    setItems([]);
+    setLoading(true);
+  };
+
+  const handleClearFilters = () => {
+    const alreadyClear = !search && !appliedSearch && filter === "all";
+    setSearch("");
+    setAppliedSearch("");
+    setFilter("all");
+    setItems([]);
+    setLoading(true);
+    if (alreadyClear) {
+      load(false);
+    }
+  };
+
+  const hasActiveFilters = Boolean(appliedSearch || filter !== "all");
 
   const loadMore = async () => {
     if (
@@ -258,7 +293,7 @@ export default function CustomerListScreen() {
           />
           <TextInput
             value={search}
-            onChangeText={setSearch}
+            onChangeText={handleSearchChange}
             placeholder={t("customers.searchPlaceholder")}
             placeholderTextColor={theme.colors.muted}
             className="min-w-0 flex-1 py-2.5 text-sm text-text-primary"
@@ -266,7 +301,7 @@ export default function CustomerListScreen() {
           {search ? (
             <Pressable
               accessibilityRole="button"
-              onPress={() => setSearch("")}
+              onPress={() => handleSearchChange("")}
               className="p-1"
             >
               <MaterialCommunityIcons
@@ -289,7 +324,7 @@ export default function CustomerListScreen() {
                 key={key}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
-                onPress={() => setFilter(key)}
+                onPress={() => handleSelectFilter(key)}
                 className={
                   selected
                     ? "min-h-10 justify-center rounded-full bg-primary px-4 py-2"
@@ -330,8 +365,8 @@ export default function CustomerListScreen() {
           renderItem={renderItem}
           contentContainerClassName={
             items.length
-              ? "gap-2.5 px-4 pb-8"
-              : "flex-grow justify-center gap-2.5 px-4 pb-8"
+              ? "gap-2.5 px-4 pb-12"
+              : "flex-grow justify-center gap-2.5 px-4 pb-12"
           }
           keyboardShouldPersistTaps="handled"
           refreshControl={
@@ -344,38 +379,34 @@ export default function CustomerListScreen() {
           onEndReached={loadMore}
           onEndReachedThreshold={0.35}
           ListEmptyComponent={
-            loading ? (
+            loading || search.trim() !== appliedSearch ? (
               <ActivityIndicator
                 size="large"
                 color={theme.colors.primary}
                 className="my-8"
               />
             ) : (
-              <View className="items-center justify-center gap-2.5 p-6">
-                <MaterialCommunityIcons
-                  name="account-group-outline"
-                  size={38}
-                  color={theme.colors.muted}
-                />
-                <Text className="text-base font-semibold text-text-primary">
-                  {t("customers.emptyTitle")}
-                </Text>
-                <Text className="text-center text-sm text-text-secondary">
-                  {filter === "withBalance"
+              <EmptyState
+                icon="account-group-outline"
+                title={
+                  hasActiveFilters
+                    ? t("customers.emptyFilteredTitle")
+                    : t("customers.emptyTitle")
+                }
+                body={
+                  filter === "withBalance" && !appliedSearch
                     ? t("customers.emptyDueBody")
-                    : t("customers.emptyBody")}
-                </Text>
-                {filter !== "withBalance" ? (
-                  <Pressable
-                    onPress={() => setAddVisible(true)}
-                    className="btn-primary mt-2"
-                  >
-                    <Text className="font-semibold text-white">
-                      {t("customers.addCustomer")}
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
+                    : hasActiveFilters
+                      ? t("customers.emptyFilteredBody")
+                      : t("customers.emptyBody")
+                }
+                clearLabel={
+                  hasActiveFilters ? t("common.clearFilters") : undefined
+                }
+                onClear={hasActiveFilters ? handleClearFilters : undefined}
+                actionLabel={t("customers.addCustomer")}
+                onAction={() => setAddVisible(true)}
+              />
             )
           }
           ListFooterComponent={
@@ -384,7 +415,9 @@ export default function CustomerListScreen() {
                 className="py-4"
                 color={theme.colors.primary}
               />
-            ) : null
+            ) : (
+              <View className="h-6" />
+            )
           }
         />
       </View>

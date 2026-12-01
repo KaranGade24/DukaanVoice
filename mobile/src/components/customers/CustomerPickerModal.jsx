@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -14,6 +14,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import theme from "../../constants/theme";
 import { createCustomer, getCustomers } from "../../services/customerService";
 import { showAlert } from "../../utils/dialog";
+import EmptyState from "../common/EmptyState";
 
 const money = (value) =>
   `₹${Number(value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -27,6 +28,7 @@ export default function CustomerPickerModal({
   t,
 }) {
   const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -34,30 +36,51 @@ export default function CustomerPickerModal({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [saving, setSaving] = useState(false);
+  const requestId = useRef(0);
+
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setAppliedSearch(search.trim()),
+      search ? 250 : 0,
+    );
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const load = useCallback(async () => {
     if (!visible || !token) return;
+    const current = ++requestId.current;
     setLoading(true);
     setError("");
     try {
       const result = await getCustomers(token, {
-        search: search.trim(),
+        search: appliedSearch,
         page: 1,
         limit: 40,
       });
-      setItems(result.items || []);
+      if (current === requestId.current) setItems(result.items || []);
     } catch (requestError) {
-      setError(requestError.message || t("pos.customerLoadFailed"));
+      if (current === requestId.current) {
+        setError(requestError.message || t("pos.customerLoadFailed"));
+      }
     } finally {
-      setLoading(false);
+      if (current === requestId.current) setLoading(false);
     }
-  }, [visible, token, search, t]);
+  }, [visible, token, appliedSearch, t]);
 
   useEffect(() => {
     if (!visible) return;
-    const timer = setTimeout(load, search ? 250 : 0);
+    const timer = setTimeout(load, 0);
     return () => clearTimeout(timer);
-  }, [visible, load, search]);
+  }, [visible, load]);
+
+  const handleSearchChange = (text) => {
+    setSearch(text);
+    setItems([]);
+    setLoading(true);
+    if (text.trim() === appliedSearch) {
+      load();
+    }
+  };
 
   const handleClose = () => {
     setShowAdd(false);
@@ -129,11 +152,25 @@ export default function CustomerPickerModal({
             />
             <TextInput
               value={search}
-              onChangeText={setSearch}
+              onChangeText={handleSearchChange}
               placeholder={t("pos.searchCustomers")}
               placeholderTextColor={theme.colors.muted}
               className="min-w-0 flex-1 py-2.5 text-sm text-text-primary"
             />
+            {search ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("pos.clearSearch")}
+                onPress={() => handleSearchChange("")}
+                className="p-1"
+              >
+                <MaterialCommunityIcons
+                  name="close-circle"
+                  size={18}
+                  color={theme.colors.muted}
+                />
+              </Pressable>
+            ) : null}
             <Pressable
               accessibilityRole="button"
               onPress={() => setShowAdd((current) => !current)}
@@ -222,7 +259,7 @@ export default function CustomerPickerModal({
             </View>
           ) : null}
 
-          {loading ? (
+          {loading || search.trim() !== appliedSearch ? (
             <ActivityIndicator
               color={theme.colors.primary}
               className="my-6"
@@ -232,11 +269,19 @@ export default function CustomerPickerModal({
               data={items}
               keyExtractor={(item) => item.id}
               keyboardShouldPersistTaps="handled"
-              contentContainerClassName="gap-2 pb-2"
+              contentContainerClassName="gap-2 pb-4"
               ListEmptyComponent={
-                <Text className="py-6 text-center text-sm text-text-secondary">
-                  {t("pos.noCustomers")}
-                </Text>
+                <EmptyState
+                  compact
+                  icon="account-search-outline"
+                  title={t("pos.noCustomers")}
+                  clearLabel={appliedSearch ? t("pos.clearSearch") : undefined}
+                  onClear={
+                    appliedSearch ? () => handleSearchChange("") : undefined
+                  }
+                  actionLabel={t("pos.addCustomer")}
+                  onAction={() => setShowAdd(true)}
+                />
               }
               renderItem={({ item }) => {
                 const isSelected = selectedId === item.id;

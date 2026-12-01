@@ -36,6 +36,7 @@ export function PurchaseListScreen() {
   const router = useRouter();
   const { token } = useAuth();
   const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
   const [status, setStatus] = useState("");
   const [supplierId, setSupplierId] = useState("");
   const [dateInputs, setDateInputs] = useState({ from: "", to: "" });
@@ -43,6 +44,12 @@ export function PurchaseListScreen() {
   const [supplierRows, setSupplierRows] = useState([]);
   const [page, setPage] = useState(1);
   const [loadingMore, setLoadingMore] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setAppliedSearch(search.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   useEffect(() => {
     suppliersApi
       .listSuppliers(token, { page: 1, limit: 100, isActive: "all" })
@@ -58,15 +65,27 @@ export function PurchaseListScreen() {
       purchasesApi.listPurchases(token, {
         page: 1,
         limit: 20,
-        search,
+        search: appliedSearch,
         paymentStatus: status || undefined,
         supplierId: supplierId || undefined,
         from: dateBound(dateFilters.from),
         to: dateBound(dateFilters.to, true),
       }),
-    [token, search, status, supplierId, dateFilters],
+    [token, appliedSearch, status, supplierId, dateFilters],
   );
   const state = useLoad(load, load);
+  const hasActiveFilters = Boolean(
+    appliedSearch || status || supplierId || dateFilters.from || dateFilters.to,
+  );
+  const clearFilters = () => {
+    setPage(1);
+    setSearch("");
+    setAppliedSearch("");
+    setStatus("");
+    setSupplierId("");
+    setDateInputs({ from: "", to: "" });
+    setDateFilters({});
+  };
   const loadMore = async () => {
     if (loadingMore || page >= (state.data?.pagination?.pages || 1)) return;
     setLoadingMore(true);
@@ -74,7 +93,7 @@ export function PurchaseListScreen() {
       const result = await purchasesApi.listPurchases(token, {
         page: page + 1,
         limit: 20,
-        search,
+        search: appliedSearch,
         paymentStatus: status || undefined,
         supplierId: supplierId || undefined,
         from: dateBound(dateFilters.from),
@@ -209,7 +228,7 @@ export function PurchaseListScreen() {
           </Pressable>
         </View>
       </View>
-      {state.loading ? (
+      {state.loading || search.trim() !== appliedSearch ? (
         <ActivityIndicator className="mt-[60px]" color={theme.colors.primary} />
       ) : state.error ? (
         <Notice text={state.error} retry={() => state.load()} />
@@ -217,7 +236,7 @@ export function PurchaseListScreen() {
         <FlatList
           data={state.data?.items || []}
           keyExtractor={(item) => item.id}
-          contentContainerClassName="px-[18px] pb-10"
+          contentContainerClassName="px-[18px] pb-12"
           refreshControl={
             <RefreshControl
               refreshing={state.refreshing}
@@ -228,7 +247,21 @@ export function PurchaseListScreen() {
             />
           }
           ListEmptyComponent={
-            <Empty text={t("supplierPurchase.noPurchases")} />
+            <Empty
+              icon="clipboard-list-outline"
+              title={t("supplierPurchase.noPurchases")}
+              text={
+                hasActiveFilters
+                  ? t("supplierPurchase.emptyFilteredBody")
+                  : undefined
+              }
+              clearLabel={
+                hasActiveFilters ? t("common.clearFilters") : undefined
+              }
+              onClear={hasActiveFilters ? clearFilters : undefined}
+              actionLabel={t("supplierPurchase.newPurchase")}
+              onAction={() => router.push("/purchases/new")}
+            />
           }
           ListFooterComponent={
             page < (state.data?.pagination?.pages || 1) ? (
@@ -242,7 +275,9 @@ export function PurchaseListScreen() {
                 disabled={loadingMore}
                 onPress={loadMore}
               />
-            ) : null
+            ) : (
+              <View className="h-6" />
+            )
           }
           renderItem={({ item }) => (
             <Card onPress={() => router.push(`/purchases/${item.id}`)}>

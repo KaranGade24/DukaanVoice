@@ -10,7 +10,7 @@ import {
   money,
 } from "../purchase-management/PurchaseManagementUI";
 import theme from "../../constants/theme";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -30,21 +30,35 @@ export function SupplierListScreen() {
   const router = useRouter();
   const { token } = useAuth();
   const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
   const [active, setActive] = useState("true");
   const [page, setPage] = useState(1);
   const [loadingMore, setLoadingMore] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setAppliedSearch(search.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const load = useCallback(
     () =>
       suppliersApi.listSuppliers(token, {
         page: 1,
         limit: 20,
-        search,
+        search: appliedSearch,
         isActive: active,
       }),
-    [token, search, active],
+    [token, appliedSearch, active],
   );
   const state = useLoad(load, load);
   const rows = state.data?.items || [];
+  const hasActiveFilters = Boolean(appliedSearch || active !== "true");
+  const clearFilters = () => {
+    setPage(1);
+    setSearch("");
+    setAppliedSearch("");
+    setActive("true");
+  };
   const loadMore = async () => {
     if (loadingMore || page >= (state.data?.pagination?.pages || 1)) return;
     setLoadingMore(true);
@@ -52,7 +66,7 @@ export function SupplierListScreen() {
       const result = await suppliersApi.listSuppliers(token, {
         page: page + 1,
         limit: 20,
-        search,
+        search: appliedSearch,
         isActive: active,
       });
       state.setData((old) => ({
@@ -115,7 +129,7 @@ export function SupplierListScreen() {
           ))}
         </View>
       </View>
-      {state.loading ? (
+      {state.loading || search.trim() !== appliedSearch ? (
         <ActivityIndicator className="mt-15" color={theme.colors.primary} />
       ) : state.error ? (
         <Notice text={state.error} retry={() => state.load()} />
@@ -123,7 +137,7 @@ export function SupplierListScreen() {
         <FlatList
           data={rows}
           keyExtractor={(item) => item.id}
-          contentContainerClassName="px-[18px] pb-10"
+          contentContainerClassName="px-[18px] pb-12"
           refreshControl={
             <RefreshControl
               refreshing={state.refreshing}
@@ -134,7 +148,21 @@ export function SupplierListScreen() {
             />
           }
           ListEmptyComponent={
-            <Empty text={t("supplierPurchase.noSuppliers")} />
+            <Empty
+              icon="truck-delivery-outline"
+              title={t("supplierPurchase.noSuppliers")}
+              text={
+                hasActiveFilters
+                  ? t("supplierPurchase.emptyFilteredBody")
+                  : undefined
+              }
+              clearLabel={
+                hasActiveFilters ? t("common.clearFilters") : undefined
+              }
+              onClear={hasActiveFilters ? clearFilters : undefined}
+              actionLabel={t("supplierPurchase.addSupplier")}
+              onAction={() => router.push("/suppliers/new")}
+            />
           }
           ListFooterComponent={
             page < (state.data?.pagination?.pages || 1) ? (
@@ -148,7 +176,9 @@ export function SupplierListScreen() {
                 disabled={loadingMore}
                 onPress={loadMore}
               />
-            ) : null
+            ) : (
+              <View className="h-6" />
+            )
           }
           renderItem={({ item }) => (
             <Card onPress={() => router.push(`/suppliers/${item.id}`)}>

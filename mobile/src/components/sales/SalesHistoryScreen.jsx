@@ -25,6 +25,7 @@ import {
 } from "../../services/saleService";
 import { printReceipt, shareReceiptPdf } from "../../utils/receipt";
 import { showAlert } from "../../utils/dialog";
+import EmptyState from "../common/EmptyState";
 
 const money = (value) =>
   "₹" +
@@ -80,8 +81,12 @@ export default function SalesHistoryScreen() {
     async (refresh = false) => {
       if (!token) return;
       const current = ++requestId.current;
-      if (refresh) setRefreshing(true);
-      else setLoading(true);
+      if (refresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+        setItems([]);
+      }
       setError(false);
       try {
         const result = await getSales(token, {
@@ -108,12 +113,68 @@ export default function SalesHistoryScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      load();
+      load(false);
     }, [load]),
   );
 
-  const applyRange = () =>
-    setAppliedRange({ from: from.trim(), to: to.trim() });
+  const handleSearchChange = (text) => {
+    setSearch(text);
+    setItems([]);
+    setLoading(true);
+    if (text.trim() === appliedSearch) {
+      load(false);
+    }
+  };
+
+  const handleSelectMethod = (nextMethod) => {
+    if (nextMethod === method) return;
+    setMethod(nextMethod);
+    setItems([]);
+    setLoading(true);
+  };
+
+  const applyRange = () => {
+    const nextFrom = from.trim();
+    const nextTo = to.trim();
+    setItems([]);
+    setLoading(true);
+    if (nextFrom === appliedRange.from && nextTo === appliedRange.to) {
+      load(false);
+      return;
+    }
+    setAppliedRange({ from: nextFrom, to: nextTo });
+  };
+
+  const defaultFrom = monthStart();
+  const defaultTo = todayKey();
+  const hasActiveFilters = Boolean(
+    appliedSearch ||
+      method ||
+      appliedRange.from !== defaultFrom ||
+      appliedRange.to !== defaultTo,
+  );
+
+  const handleClearFilters = () => {
+    const nextFrom = monthStart();
+    const nextTo = todayKey();
+    const alreadyDefault =
+      !search &&
+      !appliedSearch &&
+      !method &&
+      appliedRange.from === nextFrom &&
+      appliedRange.to === nextTo;
+    setSearch("");
+    setAppliedSearch("");
+    setMethod("");
+    setFrom(nextFrom);
+    setTo(nextTo);
+    setAppliedRange({ from: nextFrom, to: nextTo });
+    setItems([]);
+    setLoading(true);
+    if (alreadyDefault) {
+      load(false);
+    }
+  };
   const submitCreditPayment = async () => {
     const amount = Number(paymentAmount);
     if (
@@ -340,13 +401,27 @@ export default function SalesHistoryScreen() {
         />
         <TextInput
           value={search}
-          onChangeText={setSearch}
+          onChangeText={handleSearchChange}
           placeholder={t("salesHistory.searchPlaceholder")}
           placeholderTextColor={theme.colors.muted}
           returnKeyType="search"
           className="min-w-0 flex-1 text-sm text-text-primary"
           accessibilityLabel={t("salesHistory.searchPlaceholder")}
         />
+        {search ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("pos.clearSearch")}
+            onPress={() => handleSearchChange("")}
+            className="p-1"
+          >
+            <MaterialCommunityIcons
+              name="close-circle"
+              size={19}
+              color={theme.colors.muted}
+            />
+          </Pressable>
+        ) : null}
       </View>
       <View className="mx-4 mt-2.5 flex-row items-center gap-2">
         <TextInput
@@ -383,7 +458,7 @@ export default function SalesHistoryScreen() {
             key={key || "all"}
             accessibilityRole="button"
             accessibilityState={{ selected: method === key }}
-            onPress={() => setMethod(key)}
+            onPress={() => handleSelectMethod(key)}
             className={
               method === key
                 ? "rounded-[18px] bg-primary px-3.25 py-2"
@@ -421,8 +496,8 @@ export default function SalesHistoryScreen() {
         renderItem={renderItem}
         contentContainerClassName={
           items.length
-            ? "gap-2.5 px-4 pb-6"
-            : "flex-grow justify-center gap-2.5 px-4 pb-6"
+            ? "gap-2.5 px-4 pb-12"
+            : "flex-grow justify-center gap-2.5 px-4 pb-12"
         }
         keyboardShouldPersistTaps="handled"
         refreshControl={
@@ -435,22 +510,24 @@ export default function SalesHistoryScreen() {
         onEndReached={loadMore}
         onEndReachedThreshold={0.35}
         ListEmptyComponent={
-          loading ? (
+          loading || search.trim() !== appliedSearch ? (
             <ActivityIndicator size="large" color={theme.colors.primary} />
           ) : (
-            <View className="items-center justify-center gap-2.5 p-6">
-              <MaterialCommunityIcons
-                name="receipt-text-outline"
-                size={34}
-                color={theme.colors.muted}
-              />
-              <Text className="text-[15px] leading-5.25 font-semibold text-text-primary">
-                {t("salesHistory.emptyTitle")}
-              </Text>
-              <Text className="text-center text-sm leading-5 text-text-secondary">
-                {t("salesHistory.emptyBody")}
-              </Text>
-            </View>
+            <EmptyState
+              icon="receipt-text-outline"
+              title={t("salesHistory.emptyTitle")}
+              body={
+                hasActiveFilters
+                  ? t("salesHistory.emptyFilteredBody")
+                  : t("salesHistory.emptyBody")
+              }
+              clearLabel={
+                hasActiveFilters ? t("common.clearFilters") : undefined
+              }
+              onClear={hasActiveFilters ? handleClearFilters : undefined}
+              actionLabel={t("salesHistory.newSale")}
+              onAction={() => router.push("/sales")}
+            />
           )
         }
         ListFooterComponent={
@@ -460,7 +537,9 @@ export default function SalesHistoryScreen() {
             <Text className="p-3.5 text-center text-xs leading-4.25 text-error">
               {t("salesHistory.loadMoreFailed")}
             </Text>
-          ) : null
+          ) : (
+            <View className="h-6" />
+          )
         }
       />
       <Modal

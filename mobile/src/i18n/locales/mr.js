@@ -10,6 +10,7 @@ export default {
     save: "जतन करा",
     edit: "बदला",
     close: "बंद करा",
+    clearFilters: "फिल्टर काढा",
   },
   validation: {
     alertTitle: "कृपया तुमची माहिती तपासा",
@@ -80,7 +81,7 @@ export default {
     title: "अहवाल", shopSubtitle: "दुकान कामगिरी", refresh: "अहवाल रिफ्रेश करा", today: "आज", week: "या आठवड्यात", month: "या महिन्यात", custom: "तारखा", selectDates: "तारीख निवडा", customHint: "सानुकूल कालावधीसाठी सुरुवात आणि शेवटची तारीख लिहा.", overview: "दुकानाचा आढावा", completedBills: "पूर्ण झालेली विक्री", sales: "एकूण विक्री", amountCollected: "वसूल झालेली रक्कम", receivedOnly: "या कालावधीत मिळालेली देयके", grossProfit: "एकूण नफा", profitCoverage: "{{count}} बिलांचा खर्च पूर्ण · {{missing}} मध्ये खर्चाची माहिती नाही", bills: "बिले", billCount: "या कालावधीत {{count}} बिले", averageBill: "प्रति बिल सरासरी {{amount}}", stockValue: "सध्याचे साठा मूल्य", productCount: "{{count}} सक्रिय उत्पादने", costCoverage: "खर्च असलेली उत्पादने", costCoverageHint: "{{count}} ची खरेदी किंमत नाही", paymentSplit: "पेमेंट पद्धती", noSales: "या कालावधीत पूर्ण झालेली विक्री नाही.", unpaidCredit: "बाकी उधार: {{count}} बिलांवर {{amount}}", accountingUnavailable: "प्रत्येक विक्रीसोबत खरेदी खर्च आणि दुकानखर्च नोंदवले जात नसल्याने नफा व खर्चाचे अहवाल सध्या उपलब्ध नाहीत.", viewBills: "सर्व बिले पहा", newSale: "नवीन विक्री नोंदवा", loadFailed: "अहवाल लोड होऊ शकले नाहीत.",
   },
   salesHistory: {
-    title: "विक्री इतिहास", moreLabel: "POS इतिहास", subtitle: "सर्व पूर्ण झालेली बिले", all: "सर्व", billCount: "{{count}} बिले", searchPlaceholder: "बिल क्रमांक किंवा उत्पादन शोधा", applyDates: "तारखा लागू करा", itemPreview: "{{count}} वस्तू · {{items}}", completed: "पूर्ण", creditBill: "उधार बिल", balanceDue: "बाकी रक्कम", recordPayment: "देयक नोंदवा", newSale: "नवीन विक्री नोंदवा", status: "स्थिती", emptyTitle: "बिले सापडली नाहीत", emptyBody: "दुसरी तारीख किंवा शोध शब्द वापरून पहा.", loadFailed: "बिले लोड होऊ शकली नाहीत.", loadMoreFailed: "आणखी बिले लोड होऊ शकली नाहीत. रिफ्रेश करून पुन्हा प्रयत्न करा.",
+    title: "विक्री इतिहास", moreLabel: "POS इतिहास", subtitle: "सर्व पूर्ण झालेली बिले", all: "सर्व", billCount: "{{count}} बिले", searchPlaceholder: "बिल क्रमांक किंवा उत्पादन शोधा", applyDates: "तारखा लागू करा", itemPreview: "{{count}} वस्तू · {{items}}", completed: "पूर्ण", creditBill: "उधार बिल", balanceDue: "बाकी रक्कम", recordPayment: "देयक नोंदवा", newSale: "नवीन विक्री नोंदवा", status: "स्थिती", emptyTitle: "बिले सापडली नाहीत", emptyBody: "दुसरी तारीख किंवा शोध शब्द वापरून पहा.", emptyFilteredBody: "फिल्टर काढा किंवा दुसरी तारीख किंवा देयक पद्धत निवडा.", loadFailed: "बिले लोड होऊ शकली नाहीत.", loadMoreFailed: "आणखी बिले लोड होऊ शकली नाहीत. रिफ्रेश करून पुन्हा प्रयत्न करा.",
   },
   inventory: {
     customUnit: "सानुकूल एकक",
@@ -107,6 +108,8 @@ export default {
     noSku: "SKU किंवा बारकोड नाही",
     emptyTitle: "अद्याप उत्पादने नाहीत",
     emptyBody: "साठा मोजण्यासाठी पहिले उत्पादन जोडा.",
+    emptyFilteredTitle: "जुळणारी उत्पादने सापडली नाहीत",
+    emptyFilteredBody: "शोध, साठा स्थिती किंवा वर्ग फिल्टर बदलून किंवा काढून पहा.",
     loadMore: "आणखी दाखवा",
     requiredFields: "आवश्यक माहिती भरा.",
     invalidNumbers: "शून्य किंवा त्यापेक्षा मोठी योग्य रक्कम टाका.",
@@ -155,6 +158,7 @@ export default {
     productCount: "{{count}} उत्पादने",
     inactive: "निष्क्रिय",
     noCategories: "वर्ग आढळले नाहीत.",
+    noCategoriesFiltered: "जुळणारा वर्ग सापडला नाही.",
     noHistory: "साठ्यात बदल नाहीत.",
     noAlerts: "कमी किंवा संपलेला साठा नाही.",
     statusLabel: "साठा स्थिती",
@@ -215,6 +219,7 @@ export default {
     selectCustomerForUdhar: "उधार बिल नोंदवण्यासाठी ग्राहक निवडा.",
     changeCustomer: "बदला",
     scannerWebUnavailable: "बारकोड स्कॅनिंग Android आणि iOS वर उपलब्ध आहे. वेबवर शोध बार वापरा.",
+    emptyFilteredBody: "तुमच्या शोधाशी किंवा निवडलेल्या वर्गाशी जुळणारे उत्पादन नाही.",
   },
   customers: {
     title: "ग्राहक खाते",
@@ -235,6 +240,8 @@ export default {
     emptyTitle: "अद्याप ग्राहक नाहीत",
     emptyBody: "उधार बिले आणि देयके पाहण्यासाठी ग्राहक जोडा.",
     emptyDueBody: "सध्या कोणत्याही ग्राहकाकडे उधार बाकी नाही.",
+    emptyFilteredTitle: "जुळणारे ग्राहक सापडले नाहीत",
+    emptyFilteredBody: "दुसरा शोध शब्द वापरून पहा किंवा फिल्टर काढा.",
     loadFailed: "ग्राहक खाते लोड करता आले नाही.",
     saveFailed: "ग्राहक जतन करता आला नाही.",
     settled: "हिशोब पूर्ण",
@@ -255,7 +262,7 @@ export default {
     loggedInAs: "{{name}} म्हणून लॉग इन",
   },
   supplierPurchase: {
-    suppliers: "पुरवठादार", purchases: "खरेदी", supplierPayments: "पुरवठादार देयके", searchSuppliers: "पुरवठादार शोधा", searchPurchases: "संदर्भ किंवा बिल शोधा", noSuppliers: "पुरवठादार सापडले नाहीत.", noPurchases: "अद्याप खरेदी नाही.", noPayments: "देयक नोंदलेले नाही.", outstanding: "बाकी रक्कम", addSupplier: "पुरवठादार जोडा", editSupplier: "पुरवठादार संपादित करा", supplierDetails: "पुरवठादार तपशील", supplierName: "पुरवठादाराचे नाव", phone: "फोन क्रमांक", contactPerson: "संपर्क व्यक्ती", alternatePhone: "पर्यायी फोन", email: "ईमेल", businessName: "व्यवसायाचे नाव", gstNumber: "GSTIN", street: "पत्ता", city: "शहर", state: "राज्य", pincode: "पिन कोड", notes: "नोंदी", requiredSupplier: "पुरवठादाराचे नाव आणि फोन आवश्यक आहे.", requiredSupplierName: "पुरवठादाराचे नाव आवश्यक आहे.", invalidPhone: "किमान 7 अंकांचा योग्य फोन क्रमांक द्या.", invalidEmail: "योग्य ईमेल पत्ता द्या.", validationFailed: "ठळक केलेली क्षेत्रे दुरुस्त करून पुन्हा प्रयत्न करा.", saving: "जतन होत आहे…", saveSupplier: "पुरवठादार जतन करा", loadFailed: "माहिती लोड झाली नाही.", saveFailed: "बदल जतन करता आले नाहीत.", duplicateTitle: "संभाव्य डुप्लिकेट", duplicateMessage: "यासारखा पुरवठादार आधीपासून आहे: {{name}}.", archiveSupplier: "पुरवठादार संग्रहित करा", archiveConfirm: "पुरवठादार संग्रहित करायचा? खरेदी इतिहास जतन राहील.", archive: "संग्रहित करा", archivedInfo: "हा पुरवठादार संग्रहित आहे आणि नवीन खरेदीसाठी वापरता येणार नाही.", purchasesTotal: "खरेदी", paid: "भरले", recentPurchases: "अलीकडील खरेदी", newPurchase: "नवीन खरेदी", error: "त्रुटी", filter: { all: "सर्व", true: "सक्रिय", false: "संग्रहित" }, status: { UNPAID: "बाकी", PARTIALLY_PAID: "अंशतः भरले", PAID: "पूर्ण भरले" },
+    suppliers: "पुरवठादार", purchases: "खरेदी", supplierPayments: "पुरवठादार देयके", searchSuppliers: "पुरवठादार शोधा", searchPurchases: "संदर्भ किंवा बिल शोधा", noSuppliers: "पुरवठादार सापडले नाहीत.", noPurchases: "अद्याप खरेदी नाही.", noPayments: "देयक नोंदलेले नाही.", emptyFilteredBody: "सध्याच्या शोधाशी किंवा फिल्टरशी जुळणारी नोंद सापडली नाही.", outstanding: "बाकी रक्कम", addSupplier: "पुरवठादार जोडा", editSupplier: "पुरवठादार संपादित करा", supplierDetails: "पुरवठादार तपशील", supplierName: "पुरवठादाराचे नाव", phone: "फोन क्रमांक", contactPerson: "संपर्क व्यक्ती", alternatePhone: "पर्यायी फोन", email: "ईमेल", businessName: "व्यवसायाचे नाव", gstNumber: "GSTIN", street: "पत्ता", city: "शहर", state: "राज्य", pincode: "पिन कोड", notes: "नोंदी", requiredSupplier: "पुरवठादाराचे नाव आणि फोन आवश्यक आहे.", requiredSupplierName: "पुरवठादाराचे नाव आवश्यक आहे.", invalidPhone: "किमान 7 अंकांचा योग्य फोन क्रमांक द्या.", invalidEmail: "योग्य ईमेल पत्ता द्या.", validationFailed: "ठळक केलेली क्षेत्रे दुरुस्त करून पुन्हा प्रयत्न करा.", saving: "जतन होत आहे…", saveSupplier: "पुरवठादार जतन करा", loadFailed: "माहिती लोड झाली नाही.", saveFailed: "बदल जतन करता आले नाहीत.", duplicateTitle: "संभाव्य डुप्लिकेट", duplicateMessage: "यासारखा पुरवठादार आधीपासून आहे: {{name}}.", archiveSupplier: "पुरवठादार संग्रहित करा", archiveConfirm: "पुरवठादार संग्रहित करायचा? खरेदी इतिहास जतन राहील.", archive: "संग्रहित करा", archivedInfo: "हा पुरवठादार संग्रहित आहे आणि नवीन खरेदीसाठी वापरता येणार नाही.", purchasesTotal: "खरेदी", paid: "भरले", recentPurchases: "अलीकडील खरेदी", newPurchase: "नवीन खरेदी", error: "त्रुटी", filter: { all: "सर्व", true: "सक्रिय", false: "संग्रहित" }, status: { UNPAID: "बाकी", PARTIALLY_PAID: "अंशतः भरले", PAID: "पूर्ण भरले" },
     purchaseDetails: "खरेदी तपशील", chooseSupplier: "पुरवठादार निवडा", choosePurchase: "खरेदी निवडा", amountToPaySupplier: "पुरवठादाराला द्यायची रक्कम", invoiceNumber: "पुरवठादार बिल क्रमांक", purchaseDate: "खरेदी तारीख", dueDate: "देय तारीख", searchProducts: "उत्पादने शोधा", addItems: "उत्पादने जोडा", unit: "एकक", quantity: "प्रमाण", unitPrice: "प्रति एकक खरेदी किंमत", discount: "सूट", totalDiscount: "एकूण सूट", amountMode: "रक्कम", percentageMode: "टक्केवारी", taxPercent: "कर (%)", additionalDiscount: "अतिरिक्त सूट", additionalCharges: "अतिरिक्त शुल्क", previewTotal: "अंदाजित एकूण", serverTotalHint: "अंतिम एकूण आणि साठ्याची गणना सर्व्हरवर होते.", paymentDate: "देयक तारीख", initialPayment: "प्रारंभिक देयक (ऐच्छिक)", amount: "रक्कम", postPurchase: "तपासून खरेदी नोंदवा", purchaseRequired: "पुरवठादार निवडा आणि किमान एक उत्पादन जोडा.", invalidPurchaseLine: "प्रमाण, किंमत, सूट आणि कर तपासा.", total: "एकूण", subtotal: "उप-एकूण", tax: "कर", invoice: "बिल पूर्वदृश्य", noInvoice: "पुरवठादार बिल क्रमांक नाही", recordPayment: "देयक नोंदवा", cancelPurchase: "खरेदी रद्द करा", cancelConfirm: "ही न भरलेली खरेदी रद्द करून साठ्यातून माल कमी करायचा?", cancelReason: "मोबाइल अॅपमधून रद्द केले", cancelFailed: "खरेदी रद्द करता आली नाही.", paymentHistory: "देयक इतिहास", shareInvoice: "बिल सारांश शेअर करा", purchaseInvoice: "खरेदी सारांश", invoiceDisclaimer: "हा DukaanVoice खरेदी सारांश आहे; पुरवठादाराचे मूळ कर बिल नाही.", shareFailed: "बिल शेअर करता आले नाही.", supplier: "पुरवठादार", methods: { CASH: "रोख", UPI: "UPI", BANK_TRANSFER: "बँक हस्तांतरण", CARD: "कार्ड", CHEQUE: "धनादेश", OTHER: "इतर" }, paymentDetails: "देयक तपशील", remaining: "बाकी शिल्लक", reference: "व्यवहार संदर्भ", transactionReferencePlaceholder: "उदा. UPI UTR किंवा बँक संदर्भ", transactionReferenceHelp: "ऐच्छिक: हे देयक नंतर शोधण्यासाठी UPI UTR, बँक संदर्भ, धनादेश क्रमांक किंवा पावती ID लिहा.", paymentAmountInvalid: "बाकी असलेली खरेदी निवडा आणि शिल्लक मर्यादेतील रक्कम भरा.", confirmPayment: "देयक निश्चित करा", fromDate: "पासून YYYY-MM-DD", toDate: "पर्यंत YYYY-MM-DD", loadMore: "अधिक लोड करा", applyFilters: "लागू करा", statusLabel: "स्थिती", recordStatus: { POSTED: "नोंदवले", CANCELLED: "रद्द", PAYMENT: "देयक", ACTIVE: "सक्रिय", ARCHIVED: "संग्रहित" },
   },
 };

@@ -8,7 +8,6 @@ import {
   ScrollView,
   Text,
   TextInput,
-  useWindowDimensions,
   View,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -39,7 +38,6 @@ const getPeriod = (period) => {
 };
 
 export default function ReportsScreen() {
-  const { height } = useWindowDimensions();
   const { t } = useTranslation();
   const { token, shop } = useAuth();
   const router = useRouter();
@@ -92,13 +90,12 @@ export default function ReportsScreen() {
   };
   return (
     <KeyboardAvoidingView
-      className="bg-background"
-      style={{ height: height - 56 }}
+      className="flex-1 bg-background"
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 20}
     >
       <ScrollView
-        contentContainerClassName="gap-3.5 px-4 pt-4 pb-[30px]"
+        contentContainerClassName="gap-3.5 px-4 pt-4 pb-12"
         keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
@@ -141,8 +138,11 @@ export default function ReportsScreen() {
               accessibilityRole="button"
               accessibilityState={{ selected: periodType === key }}
               onPress={() => {
+                if (key === periodType) return;
+                setSummary(null);
+                setError(false);
+                setLoading(key !== "custom" || Boolean(customFrom && customTo));
                 setPeriodType(key);
-                if (key === "custom") setSummary(null);
               }}
               className={
                 periodType === key
@@ -243,7 +243,11 @@ export default function ReportsScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={() => {
-                if (customFrom && customTo) load();
+                if (customFrom && customTo) {
+                  setSummary(null);
+                  setLoading(true);
+                  load();
+                }
               }}
               className="self-end rounded-[10px] bg-surface-mint px-3.5 py-2.25"
             >

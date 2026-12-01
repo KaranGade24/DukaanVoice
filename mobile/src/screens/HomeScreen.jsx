@@ -86,7 +86,7 @@ export default function HomeScreen() {
   return (
     <View className="flex-1 bg-background">
       <ScrollView
-        contentContainerClassName="w-full max-w-135 self-center gap-[18px] px-4 pt-4 pb-7"
+        contentContainerClassName="w-full max-w-135 self-center gap-[18px] px-4 pt-4 pb-10"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
