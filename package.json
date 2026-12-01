@@ -2,6 +2,7 @@
   "name": "dukaanvoice",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "DukaanVoice multilingual retail shop-management app (Expo React Native + Node.js/Express/MongoDB)",
   "scripts": {
     "install:all": "npm --prefix backend install && npm --prefix mobile install",
@@ -14,5 +15,21 @@
     "web": "npm --prefix mobile run web",
     "test": "npm --prefix backend test",
     "lint": "npm --prefix mobile run lint"
+  },
+  "dependencies": {
+    "@langchain/core": "^1.5.0",
+    "@langchain/google-genai": "^2.3.7",
+    "@langchain/langgraph": "^1.7.5",
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.2.1",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.12.2",
+    "nodemon": "^3.1.14",
+    "zod": "^4.1.12"
   }
 }
