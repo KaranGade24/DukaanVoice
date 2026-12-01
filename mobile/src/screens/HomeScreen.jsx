@@ -11,78 +11,54 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../context/AuthContext";
-import { getSummary, getAlerts } from "../services/inventoryService";
-import { getSales, getSalesSummary } from "../services/saleService";
+import { useShopData } from "../context/ShopDataContext";
 import theme from "../constants/theme";
 import LanguageSelector from "../components/auth/LanguageSelector";
 
 const money = (value) =>
   `₹${Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
-const today = () => {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-};
 
 export default function HomeScreen() {
   const { t } = useTranslation();
-  const { user, shop, token, logout } = useAuth();
+  const { user, shop, logout } = useAuth();
+  const { home, loadHome } = useShopData();
   const router = useRouter();
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState(null);
-  const [refreshKey, setRefreshKey] = useState(0);
+
   useFocusEffect(
     useCallback(() => {
-      let active = true;
-      Promise.all([
-        getSummary(token),
-        getAlerts(token, { page: 1, limit: 6 }),
-        getSalesSummary(token, { from: today(), to: today() }),
-        getSales(token, { from: today(), to: today(), page: 1, limit: 5 }),
-      ])
-        .then(([inventory, alerts, sales, recent]) => {
-          if (active) {
-            setData({
-              inventory,
-              alerts: alerts?.items || [],
-              sales,
-              recent: recent?.items || [],
-            });
-            setError(null);
-          }
-        })
-        .catch((err) => {
-          if (active) setError(err?.message || true);
-        })
-        .finally(() => {
-          if (active) {
-            setLoading(false);
-            setRefreshing(false);
-          }
-        });
-      return () => {
-        active = false;
-      };
-    }, [token, refreshKey]),
+      loadHome().catch(() => {});
+    }, [loadHome]),
   );
-  const handleRefresh = () => {
+
+  const handleRefresh = async () => {
     setRefreshing(true);
-    setRefreshKey((value) => value + 1);
+    try {
+      await loadHome({ forceRefresh: true });
+    } finally {
+      setRefreshing(false);
+    }
   };
+
   const handleLogout = async () => {
     await logout();
     router.replace("/(auth)/login");
   };
+
   const go = (path) => router.push(path);
+  const data = home.data;
+  const loading = home.loading;
+  const error = home.error;
   const inv = data?.inventory;
   const sales = data?.sales;
+
   const hours = Array.from({ length: 13 }, (_, index) => {
     const hour = index + 8;
     const current = sales?.hourlySales?.find((entry) => entry.hour === hour);
     return { hour, amount: current?.sales || 0 };
   });
   const peak = Math.max(0, ...hours.map((item) => item.amount));
+
   return (
     <View className="flex-1 bg-background">
       <ScrollView
@@ -171,10 +147,7 @@ export default function HomeScreen() {
               </Text>
             ) : null}
             <Pressable
-              onPress={() => {
-                setLoading(true);
-                setRefreshKey((value) => value + 1);
-              }}
+              onPress={() => loadHome({ forceRefresh: true })}
               className="rounded-xl bg-surface-mint px-4 py-2.5"
             >
               <Text className="font-semibold text-primary">
@@ -288,7 +261,7 @@ export default function HomeScreen() {
                 ))}
               </View>
             </View>
-            {data.alerts.length ? (
+            {(data.alerts || []).length ? (
               <View>
                 <View className="flex-row items-center justify-between">
                   <Text className="text-lg font-semibold leading-6 text-text-primary">
@@ -307,7 +280,7 @@ export default function HomeScreen() {
                   showsHorizontalScrollIndicator={false}
                   contentContainerClassName="gap-2.5"
                 >
-                  {data.alerts.map((p) => (
+                  {(data.alerts || []).map((p) => (
                     <View key={p.id} className="w-[230px] gap-2 rounded-2xl border border-border bg-white p-3.5">
                       <Text className="self-start rounded-[10px] bg-[#FFF5E5] p-[5px] text-xs text-[#B45309]">
                         {t("home.left", { quantity: p.quantity, unit: p.unit })}
@@ -335,8 +308,8 @@ export default function HomeScreen() {
               </Pressable>
             </View>
             <View className="rounded-2xl border border-border bg-white p-3.5">
-              {data.recent.length ? (
-                data.recent.map((bill) => (
+              {(data.recent || []).length ? (
+                (data.recent || []).map((bill) => (
                   <View key={bill.id} className="flex-row items-center gap-2.5 border-b border-border py-2.5">
                     <MaterialCommunityIcons
                       name="receipt-outline"

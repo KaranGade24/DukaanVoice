@@ -14,8 +14,7 @@ import {
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { useAuth } from "../../context/AuthContext";
-import * as inventoryService from "../../services/inventoryService";
+import { useShopData } from "../../context/ShopDataContext";
 import theme from "../../constants/theme";
 import KeyboardAwareList from "../../components/keyboard/KeyboardAwareList";
 import EmptyState from "../../components/common/EmptyState";
@@ -28,21 +27,14 @@ export default function InventoryScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const params = useLocalSearchParams();
-  const { token, shop } = useAuth();
-  const [summary, setSummary] = useState(null);
-  const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
+  const { inventory, queryInventoryProducts, loadMoreInventoryProducts } = useShopData();
+
   const [search, setSearch] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [categoryId, setCategoryId] = useState(String(params.categoryId || ""));
-  const [page, setPage] = useState(1);
-  const [pages, setPages] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [listLoading, setListLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState("");
   const requestId = useRef(0);
 
   useEffect(() => {
@@ -51,101 +43,79 @@ export default function InventoryScreen() {
   }, [search]);
 
   const load = useCallback(
-    async (nextPage = 1, append = false, refresh = false) => {
-      if (!token) return;
+    async (refresh = false) => {
       const current = ++requestId.current;
-      setError("");
-      if (!append && !refresh) setListLoading(true);
-      if (append) setLoadingMore(true);
       try {
-        const [overview, list, groups] = await Promise.all([
-          inventoryService.getSummary(token),
-          inventoryService.getProducts(token, {
-            page: nextPage,
-            limit: 20,
-            search: appliedSearch,
-            status,
-            categoryId,
-          }),
-          inventoryService.getCategories(token),
-        ]);
-        if (current !== requestId.current) return;
-        setSummary(overview);
-        setProducts((currentItems) =>
-          append ? [...currentItems, ...list.items] : list.items,
-        );
-        setCategories(groups);
-        setPage(list.page);
-        setPages(list.pages);
-      } catch (requestError) {
-        if (current === requestId.current) setError(requestError.message);
-      } finally {
-        if (current === requestId.current) {
-          setLoading(false);
-          setListLoading(false);
-          setLoadingMore(false);
-          setRefreshing(false);
-        }
+        await queryInventoryProducts({
+          search: appliedSearch,
+          status,
+          categoryId,
+          page: 1,
+          limit: 20,
+          forceRefresh: refresh,
+        });
+      } catch (_e) {
+        // error stored in context
       }
     },
-    [token, appliedSearch, status, categoryId],
+    [appliedSearch, status, categoryId, queryInventoryProducts],
   );
 
   useFocusEffect(
     useCallback(() => {
-      load(1, false, false);
+      load(false);
     }, [load]),
   );
 
   const refresh = async () => {
     setRefreshing(true);
-    await load(1, false, true);
+    try {
+      await load(true);
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const handleSearchChange = (text) => {
     setSearch(text);
-    setPage(1);
-    setProducts([]);
-    setListLoading(true);
-    if (text.trim() === appliedSearch) {
-      load(1, false, false);
-    }
   };
 
   const handleSelectStatus = (nextStatus) => {
     if (nextStatus === status) return;
     setStatus(nextStatus);
-    setPage(1);
-    setProducts([]);
-    setListLoading(true);
   };
 
   const handleSelectCategory = (nextCategoryId) => {
     if (nextCategoryId === categoryId) return;
     setCategoryId(nextCategoryId);
-    setPage(1);
-    setProducts([]);
-    setListLoading(true);
   };
 
   const handleClearFilters = () => {
-    const alreadyClear =
-      !search && !appliedSearch && status === "all" && !categoryId;
     setSearch("");
     setAppliedSearch("");
     setStatus("all");
     setCategoryId("");
-    setPage(1);
-    setProducts([]);
-    setListLoading(true);
-    if (alreadyClear) {
-      load(1, false, false);
-    }
   };
 
   const hasActiveFilters = Boolean(
     appliedSearch || status !== "all" || categoryId,
   );
+
+  const loadMore = async () => {
+    if (loadingMore || inventory.page >= inventory.pages) return;
+    setLoadingMore(true);
+    try {
+      await loadMoreInventoryProducts({
+        search: appliedSearch,
+        status,
+        categoryId,
+        currentPage: inventory.page,
+        limit: 20,
+      });
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const quickActions = [
     {
@@ -175,6 +145,12 @@ export default function InventoryScreen() {
     },
     { label: t("inventory.history"), icon: "history", path: "/stock/history" },
   ];
+
+  const summary = inventory.summary;
+  const products = inventory.products || [];
+  const categories = inventory.categories || [];
+  const loading = inventory.loading;
+  const error = inventory.error;
 
   const metrics = [
     [
@@ -207,6 +183,7 @@ export default function InventoryScreen() {
   const categoryName = (id) =>
     categories.find((category) => category.id === id)?.name || "";
   const statusLabel = (value) => t(`inventory.status.${value}`);
+
   const renderProduct = ({ item }) => {
     const tone =
       item.stockStatus === "outOfStock"
@@ -280,12 +257,14 @@ export default function InventoryScreen() {
       </Pressable>
     );
   };
+
   if (loading && !summary)
     return (
       <View className="flex-1 items-center justify-center bg-background">
         <ActivityIndicator size="large" color={theme.colors.primary} />
       </View>
     );
+
   return (
     <View className="flex-1 bg-background">
       <KeyboardAvoidingView
@@ -312,7 +291,7 @@ export default function InventoryScreen() {
                     {t("inventory.title")}
                   </Text>
                   <Text className="mt-0.75 text-xs leading-4.25 text-text-secondary">
-                    {shop?.shopName || t("inventory.shopContext")}
+                    {t("inventory.shopContext")}
                   </Text>
                 </View>
                 <Pressable
@@ -475,7 +454,7 @@ export default function InventoryScreen() {
               ) : null}
               {error ? (
                 <Pressable
-                  onPress={() => load(1, false, false)}
+                  onPress={() => load(false)}
                   className="mb-2 rounded-[10px] bg-error-bg p-3"
                 >
                   <Text className="text-xs leading-4.25 text-error">
@@ -486,7 +465,7 @@ export default function InventoryScreen() {
             </>
           }
           ListEmptyComponent={
-            listLoading || search.trim() !== appliedSearch ? (
+            loading || search.trim() !== appliedSearch ? (
               <View className="items-center justify-center py-12">
                 <ActivityIndicator size="large" color={theme.colors.primary} />
               </View>
@@ -514,11 +493,11 @@ export default function InventoryScreen() {
           }
           ListFooterComponent={
             <View className="pb-10">
-              {page < pages ? (
+              {inventory.page < inventory.pages ? (
                 <Pressable
                   disabled={loadingMore}
                   className="items-center p-3.75"
-                  onPress={() => load(page + 1, true, false)}
+                  onPress={loadMore}
                 >
                   {loadingMore ? (
                     <ActivityIndicator color={theme.colors.primary} />

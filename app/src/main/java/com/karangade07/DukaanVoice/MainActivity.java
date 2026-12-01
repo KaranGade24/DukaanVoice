@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private TextView errorBanner;
+    private LocalSqlBridge localSqlBridge;
     private PermissionRequest pendingWebPermissionRequest;
     private final List<String> runtimeErrors = new ArrayList<>();
 
@@ -97,6 +98,8 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
 
+        localSqlBridge = new LocalSqlBridge(this);
+        webView.addJavascriptInterface(localSqlBridge, "DukaanLocalSql");
         webView.setWebViewClient(new ExpoAssetWebViewClient());
         webView.setWebChromeClient(new ExpoWebChromeClient());
 
@@ -168,6 +171,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (localSqlBridge != null) {
+            localSqlBridge.close();
+            localSqlBridge = null;
+        }
         if (webView != null) {
             webView.destroy();
             webView = null;

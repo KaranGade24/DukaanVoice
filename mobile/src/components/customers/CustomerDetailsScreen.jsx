@@ -12,12 +12,8 @@ import {
   View,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useTranslation } from "react-i18next";
-import { useAuth } from "../../context/AuthContext";
-import theme from "../../constants/theme";
-import { getCustomer, updateCustomer } from "../../services/customerService";
-import { getSaleDetails, recordCreditPayment } from "../../services/saleService";
+import { useShopData } from "../../context/ShopDataContext";
+import { getSaleDetails } from "../../services/saleService";
 import SaleSummary from "../sales/SaleSummary";
 import { printReceipt, shareReceiptPdf } from "../../utils/receipt";
 import { showAlert } from "../../utils/dialog";
@@ -30,6 +26,7 @@ export default function CustomerDetailsScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams();
   const { token } = useAuth();
+  const { loadCustomerDetails, updateCustomer, recordCreditPayment } = useShopData();
   const [customer, setCustomer] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -54,7 +51,7 @@ export default function CustomerDetailsScreen() {
       else setLoading(true);
       setError("");
       try {
-        const result = await getCustomer(token, id);
+        const result = await loadCustomerDetails(id, { forceRefresh: refresh });
         setCustomer(result);
       } catch (requestError) {
         setError(requestError.message || t("customers.loadFailed"));
@@ -63,7 +60,7 @@ export default function CustomerDetailsScreen() {
         setRefreshing(false);
       }
     },
-    [token, id, t],
+    [token, id, loadCustomerDetails, t],
   );
 
   useFocusEffect(
@@ -87,12 +84,12 @@ export default function CustomerDetailsScreen() {
     }
     setSavingEdit(true);
     try {
-      await updateCustomer(token, id, {
+      const updated = await updateCustomer(id, {
         name: trimmedName,
         phone: editPhone.trim(),
       });
+      setCustomer(updated);
       setEditVisible(false);
-      await load(true);
     } catch (requestError) {
       showAlert(
         t("customers.editCustomer"),
@@ -116,7 +113,7 @@ export default function CustomerDetailsScreen() {
     }
     setSavingPayment(true);
     try {
-      await recordCreditPayment(token, payingBill.id, amount);
+      await recordCreditPayment(payingBill.id, amount, id);
       setPayingBill(null);
       setPaymentAmount("");
       await load(true);

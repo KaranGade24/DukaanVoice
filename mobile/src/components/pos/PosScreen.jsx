@@ -14,14 +14,9 @@ import {
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
-import { useAuth } from "../../context/AuthContext";
+import { useShopData } from "../../context/ShopDataContext";
 import theme from "../../constants/theme";
 import { calculateBillTotals } from "./billCalculations";
-import { getCategories, getProducts } from "../../services/inventoryService";
-import {
-  createSale,
-  getFrequentlySoldProducts,
-} from "../../services/saleService";
 import ProductCard from "./ProductCard";
 import ProductCatalogHeader from "./ProductCatalogHeader";
 import PosBillPanel from "./PosBillPanel";
@@ -38,10 +33,8 @@ const toMinor = (value) => Math.round(Number(value) * 100);
 export default function PosScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { token } = useAuth();
-  const [categories, setCategories] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [frequentProducts, setFrequentProducts] = useState([]);
+  const { pos, inventory, loadPosCatalog, createSale } = useShopData();
+
   const [categoryId, setCategoryId] = useState("");
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState({});
@@ -51,59 +44,35 @@ export default function PosScreen() {
   const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [customReceived, setCustomReceived] = useState(null);
   const [discount, setDiscount] = useState("0");
-  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
   const [completedSale, setCompletedSale] = useState(null);
   const idempotencyKey = useRef(null);
 
   const load = useCallback(
     async (refresh = false) => {
       if (refresh) setRefreshing(true);
-      else setLoading(true);
-      setError("");
       try {
-        const [nextCategories, result, frequent] = await Promise.all([
-          getCategories(token),
-          getProducts(token, { limit: 100, sortBy: "name", sortOrder: "asc" }),
-          getFrequentlySoldProducts(token, { periodDays: 30, limit: 8 }).catch(
-            () => ({ items: [] }),
-          ),
-        ]);
-        const nextProducts = result.items || [];
-        const productsById = new Map(
-          nextProducts.map((product) => [product.id, product]),
-        );
-        setCategories(nextCategories);
-        setProducts(nextProducts);
-        setFrequentProducts(
-          (frequent.items || []).map(
-            (item) => productsById.get(item.id) || item,
-          ),
-        );
-        setCart((current) =>
-          Object.fromEntries(
-            Object.entries(current).map(([id, line]) => [
-              id,
-              { ...line, product: productsById.get(id) || line.product },
-            ]),
-          ),
-        );
+        await loadPosCatalog({ forceRefresh: refresh });
       } catch (requestError) {
-        setError(requestError.message || t("pos.loadFailed"));
+        showAlert(t("pos.error"), requestError.message || t("pos.loadFailed"));
       } finally {
-        setLoading(false);
         setRefreshing(false);
       }
     },
-    [token, t],
+    [loadPosCatalog, t],
   );
 
   useEffect(() => {
     const timer = setTimeout(() => load(false), 0);
     return () => clearTimeout(timer);
   }, [load]);
+
+  const products = inventory.products || [];
+  const categories = inventory.categories || [];
+  const frequentProducts = pos.frequentProducts || [];
+  const loading = pos.loading;
+  const error = pos.error;
 
   const filteredProducts = useMemo(
     () =>
@@ -118,6 +87,7 @@ export default function PosScreen() {
       }),
     [products, categoryId, search],
   );
+
   const lines = useMemo(
     () =>
       Object.values(cart).map((line) => ({
@@ -229,7 +199,7 @@ export default function PosScreen() {
 
     setSaving(true);
     try {
-      const sale = await createSale(token, payload, idempotencyKey.current.key);
+      const sale = await createSale(payload, idempotencyKey.current.key);
       idempotencyKey.current = null;
       setCart({});
       setCustomer(null);
@@ -237,10 +207,8 @@ export default function PosScreen() {
       setDiscount("0");
       setCustomReceived(null);
       setCompletedSale(sale);
-      await load(true);
     } catch (requestError) {
       showAlert(t("pos.error"), requestError.message || t("pos.saveFailed"));
-      await load(true);
     } finally {
       setSaving(false);
     }
@@ -272,6 +240,7 @@ export default function PosScreen() {
     ),
     [adjust, t],
   );
+
   const header = (
     <ProductCatalogHeader
       search={search}
@@ -396,7 +365,6 @@ export default function PosScreen() {
         selectedId={customer?.id || null}
         onSelect={setCustomer}
         onClose={() => setCustomerPickerVisible(false)}
-        token={token}
         t={t}
       />
 

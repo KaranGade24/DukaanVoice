@@ -12,11 +12,7 @@ import {
   View,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useFocusEffect, useRouter } from "expo-router";
-import { useTranslation } from "react-i18next";
-import { useAuth } from "../../context/AuthContext";
-import theme from "../../constants/theme";
-import { createCustomer, getCustomers } from "../../services/customerService";
+import { useShopData } from "../../context/ShopDataContext";
 import { showAlert } from "../../utils/dialog";
 import EmptyState from "../common/EmptyState";
 
@@ -27,24 +23,25 @@ export default function CustomerListScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { token } = useAuth();
+  const { customers, loadCustomers, loadMoreCustomers, createCustomer } = useShopData();
   const [search, setSearch] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
   const [filter, setFilter] = useState("all");
-  const [items, setItems] = useState([]);
-  const [summary, setSummary] = useState({
-    totalOutstanding: 0,
-    customersWithBalance: 0,
-  });
-  const [pagination, setPagination] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState("");
   const [addVisible, setAddVisible] = useState(false);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [saving, setSaving] = useState(false);
-  const requestId = useRef(0);
+
+  const items = customers.items || [];
+  const summary = customers.summary || {
+    totalOutstanding: 0,
+    customersWithBalance: 0,
+  };
+  const pagination = customers.pagination;
+  const loading = customers.loading;
+  const error = customers.error;
 
   useEffect(() => {
     const timer = setTimeout(() => setAppliedSearch(search.trim()), 300);
@@ -54,39 +51,22 @@ export default function CustomerListScreen() {
   const load = useCallback(
     async (refresh = false) => {
       if (!token) return;
-      const current = ++requestId.current;
-      if (refresh) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-        setItems([]);
-      }
-      setError("");
+      if (refresh) setRefreshing(true);
       try {
-        const result = await getCustomers(token, {
+        await loadCustomers({
           search: appliedSearch,
           filter,
-          page: 1,
           limit: 25,
+          page: 1,
+          forceRefresh: refresh,
         });
-        if (current !== requestId.current) return;
-        setItems(result.items || []);
-        setSummary(
-          result.summary || { totalOutstanding: 0, customersWithBalance: 0 },
-        );
-        setPagination(result.pagination || null);
-      } catch (requestError) {
-        if (current === requestId.current) {
-          setError(requestError.message || t("customers.loadFailed"));
-        }
+      } catch (_err) {
+        // handled in context
       } finally {
-        if (current === requestId.current) {
-          setLoading(false);
-          setRefreshing(false);
-        }
+        if (refresh) setRefreshing(false);
       }
     },
-    [token, appliedSearch, filter, t],
+    [token, appliedSearch, filter, loadCustomers],
   );
 
   useFocusEffect(
@@ -97,57 +77,39 @@ export default function CustomerListScreen() {
 
   const handleSearchChange = (text) => {
     setSearch(text);
-    setItems([]);
-    setLoading(true);
-    if (text.trim() === appliedSearch) {
-      load(false);
-    }
   };
 
   const handleSelectFilter = (nextFilter) => {
     if (nextFilter === filter) return;
     setFilter(nextFilter);
-    setItems([]);
-    setLoading(true);
   };
 
   const handleClearFilters = () => {
-    const alreadyClear = !search && !appliedSearch && filter === "all";
     setSearch("");
     setAppliedSearch("");
     setFilter("all");
-    setItems([]);
-    setLoading(true);
-    if (alreadyClear) {
-      load(false);
-    }
   };
 
   const hasActiveFilters = Boolean(appliedSearch || filter !== "all");
 
   const loadMore = async () => {
     if (
-      !token ||
       loading ||
       loadingMore ||
       !pagination ||
       pagination.page >= pagination.pages
     )
       return;
-    const current = requestId.current;
     setLoadingMore(true);
     try {
-      const next = await getCustomers(token, {
+      await loadMoreCustomers({
         search: appliedSearch,
         filter,
-        page: pagination.page + 1,
+        currentPage: pagination.page,
         limit: pagination.limit || 25,
       });
-      if (current !== requestId.current) return;
-      setItems((existing) => [...existing, ...(next.items || [])]);
-      setPagination(next.pagination || pagination);
-    } catch (requestError) {
-      setError(requestError.message || t("customers.loadFailed"));
+    } catch (_err) {
+      // handled
     } finally {
       setLoadingMore(false);
     }
@@ -161,14 +123,13 @@ export default function CustomerListScreen() {
     }
     setSaving(true);
     try {
-      const created = await createCustomer(token, {
+      const created = await createCustomer({
         name: trimmedName,
         phone: phone.trim(),
       });
       setName("");
       setPhone("");
       setAddVisible(false);
-      await load(true);
       router.push(`/customers/${created.id}`);
     } catch (requestError) {
       showAlert(
