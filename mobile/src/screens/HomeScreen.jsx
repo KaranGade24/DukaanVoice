@@ -30,7 +30,7 @@ export default function HomeScreen() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
   useFocusEffect(
     useCallback(() => {
@@ -45,15 +45,15 @@ export default function HomeScreen() {
           if (active) {
             setData({
               inventory,
-              alerts: alerts.items || [],
+              alerts: alerts?.items || [],
               sales,
-              recent: recent.items || [],
+              recent: recent?.items || [],
             });
-            setError(false);
+            setError(null);
           }
         })
-        .catch(() => {
-          if (active) setError(true);
+        .catch((err) => {
+          if (active) setError(err?.message || true);
         })
         .finally(() => {
           if (active) {
@@ -165,6 +165,11 @@ export default function HomeScreen() {
             <Text className="text-center text-sm text-error">
               {t("home.loadFailed")}
             </Text>
+            {typeof error === "string" && error ? (
+              <Text className="text-center text-xs text-text-secondary">
+                {error}
+              </Text>
+            ) : null}
             <Pressable
               onPress={() => {
                 setLoading(true);

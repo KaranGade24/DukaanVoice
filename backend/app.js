@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -28,9 +29,26 @@ app.use(helmet());
 app.use(cors({ origin: env.corsOrigin, credentials: true }));
 app.use(express.json({ limit: "100mb" }));
 app.use(cookieParser());
-app.use("/api", (_req, res, next) => {
+app.use("/api", (req, res, next) => {
   res.set("Cache-Control", "no-store");
-  next();
+  if (env.clientApiKey && req.method !== "OPTIONS") {
+    const provided = req.get("x-client-key") || "";
+    const expectedBuf = Buffer.from(env.clientApiKey, "utf8");
+    const providedBuf = Buffer.from(provided, "utf8");
+    if (
+      expectedBuf.length !== providedBuf.length ||
+      !timingSafeEqual(expectedBuf, providedBuf)
+    ) {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: "INVALID_CLIENT_KEY",
+          message: "Invalid or missing client key",
+        },
+      });
+    }
+  }
+  return next();
 });
 
 app.get("/health", (_req, res) =>

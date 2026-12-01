@@ -58,6 +58,12 @@ Set `EXPO_PUBLIC_API_URL` according to your runtime target:
 - **iOS Simulator:** `http://localhost:5000/api`
 - **Physical Device (Expo Go / Dev Client):** `http://<YOUR_LAN_IP>:5000/api`
 
+Optional frontend variables in `mobile/.env`:
+- `EXPO_PUBLIC_APP_ENV=development`
+- `EXPO_PUBLIC_API_TIMEOUT_MS=15000`
+- `EXPO_PUBLIC_AI_TIMEOUT_MS=100000`
+- `EXPO_PUBLIC_CLIENT_KEY=` (optional client key sent via `x-client-key`; must match `CLIENT_API_KEY` in `backend/.env` if enabled. Never place backend secrets such as `JWT_SECRET`, `MONGODB_URI`, or `GOOGLE_API_KEY_1` in `mobile/.env`.)
+
 ## 3. Seed Demo Data (Optional)
 
 Ensure MongoDB is running, then run the idempotent seed script from the root:

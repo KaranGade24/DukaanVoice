@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "../config/env";
+import { API_BASE_URL, API_TIMEOUT_MS, CLIENT_KEY } from "../config/env";
 
 const humanizeField = (field) =>
   field
@@ -63,7 +63,12 @@ export class ApiError extends Error {
 }
 
 export async function apiRequest(path, options = {}) {
-  const { token, body, timeoutMs = 15000, ...requestOptions } = options;
+  const {
+    token,
+    body,
+    timeoutMs = API_TIMEOUT_MS || 15000,
+    ...requestOptions
+  } = options;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -75,6 +80,7 @@ export async function apiRequest(path, options = {}) {
         "Content-Type": "application/json",
         "Cache-Control": "no-cache",
         Pragma: "no-cache",
+        ...(CLIENT_KEY ? { "x-client-key": CLIENT_KEY } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(requestOptions.headers || {}),
       },
@@ -90,14 +96,26 @@ export async function apiRequest(path, options = {}) {
       );
     }
 
+    if (response.status === 204) {
+      return null;
+    }
+
     const payload = await response.json().catch(() => null);
 
     if (!response.ok || payload?.success === false) {
       throw new ApiError(
-        payload?.error?.message || "Request failed",
+        payload?.error?.message || `Request failed (${response.status})`,
         response.status,
         payload?.error?.code,
         payload?.error?.details,
+      );
+    }
+
+    if (payload === null) {
+      throw new ApiError(
+        "Server returned an invalid response format",
+        response.status,
+        "INVALID_RESPONSE",
       );
     }
 
@@ -106,7 +124,13 @@ export async function apiRequest(path, options = {}) {
     if (error.name === "AbortError")
       throw new ApiError("Network request timed out", 0, "NETWORK_TIMEOUT");
     if (error instanceof ApiError) throw error;
-    throw new ApiError("Unable to connect to the server", 0, "NETWORK_ERROR");
+    throw new ApiError(
+      error?.message && !/fetch/i.test(error.message)
+        ? error.message
+        : "Unable to connect to the server",
+      0,
+      "NETWORK_ERROR",
+    );
   } finally {
     clearTimeout(timeout);
   }

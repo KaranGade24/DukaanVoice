@@ -28,4 +28,20 @@ const resolvedUrl =
     ? apiUrl.replace(/^(https?:\/\/)(localhost|127\.0\.0\.1)/i, `$1${expoHost}`)
     : apiUrl;
 
+const parsePositiveInt = (value, fallback) => {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+};
+
 export const API_BASE_URL = resolvedUrl.replace(/\/$/, "");
+export const APP_ENV = (process.env.EXPO_PUBLIC_APP_ENV || "development").trim();
+export const API_TIMEOUT_MS = parsePositiveInt(
+  process.env.EXPO_PUBLIC_API_TIMEOUT_MS,
+  15000,
+);
+export const AI_TIMEOUT_MS = parsePositiveInt(
+  process.env.EXPO_PUBLIC_AI_TIMEOUT_MS,
+  100000,
+);
+export const CLIENT_KEY = (process.env.EXPO_PUBLIC_CLIENT_KEY || "").trim();
+

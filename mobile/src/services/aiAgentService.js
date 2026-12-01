@@ -1,10 +1,11 @@
+import { AI_TIMEOUT_MS } from "../config/env";
 import { apiRequest } from "./apiClient";
 
 export const sendAgentMessage = (token, message, conversationId, draft, responseLanguage) =>
   apiRequest("/ai-agent/chat", {
     token,
     method: "POST",
-    timeoutMs: 100000,
+    timeoutMs: AI_TIMEOUT_MS,
     body: {
       message,
       ...(conversationId ? { conversationId } : {}),

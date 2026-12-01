@@ -27,6 +27,20 @@ val syncExpoBundle by tasks.registering(Exec::class) {
 
     workingDir = mobileDir
     environment("CI", "1")
+    val mobileEnvFile = file("${mobileDir}/.env")
+    if (mobileEnvFile.exists()) {
+        mobileEnvFile.readLines().forEach { rawLine ->
+            val line = rawLine.trim()
+            if (line.isNotEmpty() && !line.startsWith("#") && line.contains("=")) {
+                val idx = line.indexOf("=")
+                val key = line.substring(0, idx).trim()
+                val value = line.substring(idx + 1).trim().removeSurrounding("\"").removeSurrounding("'")
+                if (key.isNotEmpty()) {
+                    environment(key, value)
+                }
+            }
+        }
+    }
     commandLine(
         nodeExecutable,
         "./node_modules/expo/bin/cli",

@@ -12,6 +12,7 @@ const envSchema = z.object({
   JWT_ISSUER: z.string().default("dukaanvoice-api"),
   JWT_AUDIENCE: z.string().default("dukaanvoice-mobile"),
   CORS_ORIGIN: z.string().default("*"),
+  CLIENT_API_KEY: z.string().optional().default(""),
   GEMINI_MODEL: z.string().default("gemini-2.5-flash"),
   GEMINI_TEMPERATURE: z.coerce.number().min(0).max(2).default(0.2),
   GEMINI_MAX_OUTPUT_TOKENS: z.coerce
@@ -65,6 +66,7 @@ export const env = {
     parsed.data.CORS_ORIGIN === "*"
       ? true
       : parsed.data.CORS_ORIGIN.split(",").map((value) => value.trim()),
+  clientApiKey: parsed.data.CLIENT_API_KEY.trim(),
   geminiModel: parsed.data.GEMINI_MODEL,
   geminiTemperature: parsed.data.GEMINI_TEMPERATURE,
   geminiMaxOutputTokens: parsed.data.GEMINI_MAX_OUTPUT_TOKENS,
