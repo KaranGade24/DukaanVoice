@@ -8,7 +8,15 @@
   ],
   "routes": [
     {
-      "src": "/backend/(.*)",
+      "src": "/api/(.*)",
+      "dest": "backend/index.js"
+    },
+    {
+      "src": "/health",
+      "dest": "backend/index.js"
+    },
+    {
+      "src": "/(.*)",
       "dest": "backend/index.js"
     }
   ]
