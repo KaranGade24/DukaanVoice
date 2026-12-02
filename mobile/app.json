@@ -1,3 +1,4 @@
+
 {
   "expo": {
     "name": "DukaanVoice",
@@ -60,6 +61,16 @@
           "cameraPermission": "Allow DukaanVoice to access your camera to scan product barcodes.",
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "useLegacyPackaging": true
+          }
         }
       ]
     ],
