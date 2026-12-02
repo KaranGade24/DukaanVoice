@@ -159,8 +159,8 @@ export default function VoiceDraftEditor({
           accessibilityLabel={t("pos.discount")}
           editable={!busy}
           className={clsx(
-            "min-h-9.5 min-w-22 rounded-lg border border-border bg-white px-2.5 text-right text-sm text-text-primary",
-            !discountValid && "border-error bg-error-bg",
+            "min-h-9.5 min-w-22 rounded-lg border px-2.5 text-right text-sm text-text-primary",
+            discountValid ? "border-border bg-white" : "border-error bg-error-bg",
             busy && "opacity-50",
           )}
         />
@@ -204,9 +204,12 @@ export default function VoiceDraftEditor({
               : t("pos.amountPaid")
           }
           className={clsx(
-            "min-h-9.5 min-w-22 rounded-lg border border-border bg-white px-2.5 text-right text-sm text-text-primary",
-            !receivedValid && "border-error bg-error-bg",
-            receivedDisabled && "bg-surface-subtle opacity-60",
+            "min-h-9.5 min-w-22 rounded-lg border px-2.5 text-right text-sm text-text-primary",
+            !receivedValid
+              ? "border-error bg-error-bg"
+              : receivedDisabled
+                ? "border-border bg-surface-subtle opacity-60"
+                : "border-border bg-white",
           )}
         />
       </View>

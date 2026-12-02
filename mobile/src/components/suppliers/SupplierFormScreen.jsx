@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Alert } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import * as suppliersApi from "../../services/supplierService";
+import { showAlert } from "../../utils/dialog";
 import { showValidationAlert } from "../../utils/validationAlert";
 import {
   Button,
@@ -134,7 +134,7 @@ export function SupplierFormScreen() {
         ? await suppliersApi.updateSupplier(token, id, payload)
         : await suppliersApi.createSupplier(token, payload);
       if (result.duplicateWarning)
-        Alert.alert(
+        showAlert(
           t("supplierPurchase.duplicateTitle"),
           t("supplierPurchase.duplicateMessage", {
             name: result.duplicateWarning.supplierName,

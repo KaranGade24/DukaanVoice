@@ -1,10 +1,11 @@
 import theme from "../../constants/theme";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Text, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import * as purchasesApi from "../../services/purchaseService";
+import { confirmDialog, showAlert } from "../../utils/dialog";
 import {
   Button,
   Card,
@@ -37,31 +38,27 @@ export function PurchaseDetailsScreen() {
   }, [token, id]);
   const p = state.data;
   const cancel = () =>
-    Alert.alert(
-      t("supplierPurchase.cancelPurchase"),
-      t("supplierPurchase.cancelConfirm"),
-      [
-        { text: t("common.back"), style: "cancel" },
-        {
-          text: t("supplierPurchase.cancelPurchase"),
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await purchasesApi.cancelPurchase(
-                token,
-                id,
-                t("supplierPurchase.cancelReason"),
-              );
-              await state.load();
-            } catch (e) {
-              const message = errorText(e, t("supplierPurchase.cancelFailed"));
-              if (e.code !== "VALIDATION_ERROR")
-                Alert.alert(t("supplierPurchase.error"), message);
-            }
-          },
-        },
-      ],
-    );
+    confirmDialog({
+      title: t("supplierPurchase.cancelPurchase"),
+      message: t("supplierPurchase.cancelConfirm"),
+      confirmText: t("supplierPurchase.cancelPurchase"),
+      cancelText: t("common.back"),
+      destructive: true,
+      onConfirm: async () => {
+        try {
+          await purchasesApi.cancelPurchase(
+            token,
+            id,
+            t("supplierPurchase.cancelReason"),
+          );
+          await state.load();
+        } catch (e) {
+          const message = errorText(e, t("supplierPurchase.cancelFailed"));
+          if (e.code !== "VALIDATION_ERROR")
+            showAlert(t("supplierPurchase.error"), message);
+        }
+      },
+    });
   if (state.loading)
     return (
       <Page title={t("supplierPurchase.purchaseDetails")}>

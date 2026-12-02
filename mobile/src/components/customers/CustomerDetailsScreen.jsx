@@ -12,8 +12,11 @@ import {
   View,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
+import { useAuth } from "../../context/AuthContext";
 import { useShopData } from "../../context/ShopDataContext";
-import { getSaleDetails } from "../../services/saleService";
+import theme from "../../constants/theme";
 import SaleSummary from "../sales/SaleSummary";
 import { printReceipt, shareReceiptPdf } from "../../utils/receipt";
 import { showAlert } from "../../utils/dialog";
@@ -26,7 +29,12 @@ export default function CustomerDetailsScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams();
   const { token } = useAuth();
-  const { loadCustomerDetails, updateCustomer, recordCreditPayment } = useShopData();
+  const {
+    loadCustomerDetails,
+    updateCustomer,
+    recordCreditPayment,
+    loadSaleDetails,
+  } = useShopData();
   const [customer, setCustomer] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -133,7 +141,7 @@ export default function CustomerDetailsScreen() {
     setSelectedSale(null);
     setSaleLoading(true);
     try {
-      setSelectedSale(await getSaleDetails(token, saleId));
+      setSelectedSale(await loadSaleDetails(saleId));
     } catch (requestError) {
       showAlert(
         t("salesHistory.loadFailed"),

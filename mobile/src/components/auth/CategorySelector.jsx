@@ -26,8 +26,8 @@ export default function CategorySelector({ value, onChange, error }) {
               key={item.key}
               onPress={() => onChange(item.key)}
               className={clsx(
-                "min-h-[94px] w-[48%] justify-between rounded-card bg-surface-subtle p-3.5",
-                selected && "bg-primary",
+                "min-h-[94px] w-[48%] justify-between rounded-card p-3.5",
+                selected ? "bg-primary" : "bg-surface-subtle",
               )}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
@@ -49,8 +49,8 @@ export default function CategorySelector({ value, onChange, error }) {
                 )}
               </View>
               <Text className={clsx(
-                "text-[15px] leading-[21px] font-semibold text-text-primary",
-                selected && "text-on-primary",
+                "text-[15px] leading-[21px] font-semibold",
+                selected ? "text-on-primary" : "text-text-primary",
               )}>
                 {t(`categories.${item.key}`)}
               </Text>

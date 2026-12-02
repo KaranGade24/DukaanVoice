@@ -1,5 +1,4 @@
 import {
-  Alert,
   ActivityIndicator,
   FlatList,
   Pressable,
@@ -16,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import * as suppliersApi from "../../services/supplierService";
 import * as purchasesApi from "../../services/purchaseService";
+import { showAlert } from "../../utils/dialog";
 import {
   Button,
   Card,
@@ -57,7 +57,7 @@ export function PurchaseListScreen() {
       .catch((e) => {
         const message = errorText(e, t("supplierPurchase.loadFailed"));
         if (e.code !== "VALIDATION_ERROR")
-          Alert.alert(t("supplierPurchase.error"), message);
+          showAlert(t("supplierPurchase.error"), message);
       });
   }, [token, t]);
   const load = useCallback(

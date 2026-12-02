@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -12,7 +12,11 @@ import {
   View,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
+import { useAuth } from "../../context/AuthContext";
 import { useShopData } from "../../context/ShopDataContext";
+import theme from "../../constants/theme";
 import { showAlert } from "../../utils/dialog";
 import EmptyState from "../common/EmptyState";
 

@@ -136,8 +136,8 @@ export default function PosBillPanel({
           accessibilityLabel={t("pos.discount")}
           editable={!disabled}
           className={clsx(
-            "min-h-9.5 min-w-22 rounded-lg border border-border px-2.25 text-right text-[#202B25]",
-            !discountValid && "border-error bg-error-bg",
+            "min-h-9.5 min-w-22 rounded-lg border px-2.25 text-right text-[#202B25]",
+            discountValid ? "border-border" : "border-error bg-error-bg",
             disabled && "opacity-50",
           )}
         />
@@ -178,8 +178,8 @@ export default function PosBillPanel({
               : t("pos.amountPaid")
           }
           className={clsx(
-            "min-h-9.5 min-w-22 rounded-lg border border-border px-2.25 text-right text-[#202B25]",
-            !receivedValid && "border-error bg-error-bg",
+            "min-h-9.5 min-w-22 rounded-lg border px-2.25 text-right text-[#202B25]",
+            receivedValid ? "border-border" : "border-error bg-error-bg",
             (disabled || paymentMethod === "UDHAR") && "opacity-60",
           )}
         />

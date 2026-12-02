@@ -1,9 +1,10 @@
 import theme from "../../constants/theme";
-import { View, ActivityIndicator, Alert, Share, Text } from "react-native";
+import { View, ActivityIndicator, Share, Text } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import * as purchasesApi from "../../services/purchaseService";
+import { showAlert } from "../../utils/dialog";
 import {
   Button,
   Card,
@@ -40,7 +41,7 @@ export function PurchaseInvoiceScreen() {
     try {
       await Share.share({ title: p.purchaseReference, message });
     } catch (e) {
-      Alert.alert(
+      showAlert(
         t("supplierPurchase.error"),
         errorText(e, t("supplierPurchase.shareFailed")),
       );

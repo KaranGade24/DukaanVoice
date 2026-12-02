@@ -57,7 +57,9 @@ export function SupplierPaymentCreateScreen() {
           append ? [...old, ...(data.items || [])] : data.items || [],
         );
         setSupplierPage(page);
-        setSupplierHasMore(page < (data.pagination?.totalPages || 1));
+        setSupplierHasMore(
+          page < (data.pagination?.pages ?? data.pagination?.totalPages ?? 1),
+        );
       } catch (e) {
         setError(errorText(e, t("supplierPurchase.loadFailed")));
       } finally {
@@ -84,7 +86,9 @@ export function SupplierPaymentCreateScreen() {
           append ? [...old, ...(data.purchases || [])] : data.purchases || [],
         );
         setPurchasePage(page);
-        setPurchaseHasMore(page < (data.pagination?.totalPages || 1));
+        setPurchaseHasMore(
+          page < (data.pagination?.pages ?? data.pagination?.totalPages ?? 1),
+        );
       } catch (e) {
         setError(errorText(e, t("supplierPurchase.loadFailed")));
       } finally {

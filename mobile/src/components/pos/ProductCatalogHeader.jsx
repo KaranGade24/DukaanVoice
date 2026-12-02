@@ -177,10 +177,18 @@ function CategoryChip({ active, children, onPress }) {
   return (
     <Pressable
       onPress={onPress}
-      className={clsx("pos-chip", active && "pos-chip-selected")}
+      className={
+        active
+          ? "min-h-9 justify-center rounded-full border border-primary bg-primary px-3.25"
+          : "min-h-9 justify-center rounded-full border border-border bg-white px-3.25"
+      }
     >
       <Text
-        className={clsx("pos-chip-label", active && "pos-chip-label-selected")}
+        className={
+          active
+            ? "text-xs font-bold text-white"
+            : "text-xs text-text-secondary"
+        }
       >
         {children}
       </Text>

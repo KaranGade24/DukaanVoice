@@ -94,25 +94,33 @@ function Button({
   disabled = false,
   danger = false,
 }) {
+  const containerTone = danger
+    ? secondary
+      ? "border border-error bg-white"
+      : "bg-error"
+    : secondary
+      ? "border border-primary bg-white"
+      : "bg-primary";
+  const textTone = danger
+    ? secondary
+      ? "text-error"
+      : "text-white"
+    : secondary
+      ? "text-primary"
+      : "text-white";
+
   return (
     <Pressable
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
       className={clsx(
-        "my-1 min-h-12 items-center justify-center rounded-xl bg-primary px-4",
-        secondary && "border border-border-primary bg-white",
-        danger && "border border-error",
+        "my-1 min-h-12 items-center justify-center rounded-xl px-4",
+        containerTone,
         disabled && "opacity-50",
       )}
     >
-      <Text
-        className={clsx(
-          "font-bold text-white",
-          secondary && "text-primary",
-          danger && "text-error",
-        )}
-      >
+      <Text className={clsx("font-bold", textTone)}>
         {title}
       </Text>
     </Pressable>
@@ -362,8 +370,8 @@ function SummaryLine({ label, value, strong }) {
       </Text>
       <Text
         className={clsx(
-          "text-sm leading-5 text-text-primary",
-          strong && "font-semibold text-primary",
+          "text-sm leading-5",
+          strong ? "font-semibold text-primary" : "text-text-primary",
         )}
       >
         {value}

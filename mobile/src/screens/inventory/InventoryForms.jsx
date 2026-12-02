@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   KeyboardAvoidingView,
   Modal,
@@ -23,8 +22,9 @@ import {
 import { useTranslation } from "react-i18next";
 import { clsx } from "clsx";
 import { useAuth } from "../../context/AuthContext";
-import * as api from "../../services/inventoryService";
+import { useShopData } from "../../context/ShopDataContext";
 import { showValidationAlert } from "../../utils/validationAlert";
+import { confirmDialog } from "../../utils/dialog";
 import theme from "../../constants/theme";
 import KeyboardAwareScroll from "../../components/keyboard/KeyboardAwareScroll";
 import EmptyState from "../../components/common/EmptyState";
@@ -108,23 +108,40 @@ function Field({
   );
 }
 
-function Button({ label, onPress, disabled = false, secondary = false }) {
+function Button({
+  label,
+  onPress,
+  disabled = false,
+  secondary = false,
+  danger = false,
+}) {
+  const containerTone = danger
+    ? secondary
+      ? "border border-error bg-white"
+      : "bg-error"
+    : secondary
+      ? "border border-primary bg-white"
+      : "bg-primary";
+  const textTone = danger
+    ? secondary
+      ? "text-error"
+      : "text-white"
+    : secondary
+      ? "text-primary"
+      : "text-white";
+
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
       className={clsx(
-        "mt-1 min-h-12.5 items-center justify-center rounded-[11px] bg-primary px-3.5",
-        secondary && "border border-primary bg-white",
+        "mt-1 min-h-12.5 items-center justify-center rounded-[11px] px-3.5",
+        containerTone,
         disabled && "opacity-[0.55]",
       )}
     >
-      <Text
-        className={clsx(
-          "text-[15px] font-bold text-white",
-          secondary && "text-primary",
-        )}
-      >
+      <Text className={clsx("text-[15px] font-bold", textTone)}>
         {label}
       </Text>
     </Pressable>
@@ -135,6 +152,13 @@ export function ProductFormScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { token } = useAuth();
+  const {
+    loadCategories,
+    loadProductDetails,
+    createCategory,
+    createProduct,
+    updateProduct,
+  } = useShopData();
   const { id } = useLocalSearchParams();
   const [categories, setCategories] = useState([]);
   const [categoryModal, setCategoryModal] = useState(false);
@@ -160,23 +184,23 @@ export function ProductFormScreen() {
     setValues((current) => ({ ...current, [key]: value }));
   const load = useCallback(async () => {
     try {
-      const groups = await api.getCategories(token);
+      const groups = await loadCategories({ includeInactive: false });
       setCategories(groups);
     } catch (e) {
       showValidationAlert(e, t("validation.alertTitle"));
       setError(e.message);
     }
-  }, [token]);
+  }, [loadCategories, t]);
   useFocusEffect(
     useCallback(() => {
       load();
     }, [load]),
   );
   useEffect(() => {
-    if (!id) return;
-    api
-      .getProduct(token, id)
+    if (!id || !token) return;
+    loadProductDetails(id)
       .then((p) => {
+        if (!p) return;
         setValues({
           name: p.name,
           categoryId: p.categoryId || "",
@@ -193,14 +217,14 @@ export function ProductFormScreen() {
         if (!units.includes(p.unit)) setCustomUnit(p.unit);
       })
       .catch((e) => setError(e.message));
-  }, [id, token]);
+  }, [id, token, loadProductDetails]);
   const createCategoryInline = async () => {
     if (!newCategoryName.trim()) {
       setError(t("inventory.categoryRequired"));
       return;
     }
     try {
-      const created = await api.createCategory(token, {
+      const created = await createCategory({
         name: newCategoryName.trim(),
       });
       await load();
@@ -274,8 +298,8 @@ export function ProductFormScreen() {
       if (id) {
         if (Number(values.openingStock) !== Number(values.openingStock))
           throw new Error(t("inventory.invalidNumbers"));
-        await api.updateProduct(token, id, payload);
-      } else await api.createProduct(token, { ...payload, openingStock });
+        await updateProduct(id, payload);
+      } else await createProduct({ ...payload, openingStock });
       router.back();
     } catch (e) {
       showValidationAlert(e, t("validation.alertTitle"));
@@ -380,14 +404,18 @@ export function ProductFormScreen() {
                 setCustomUnit("");
               }}
               className={clsx(
-                "min-h-8.5 justify-center rounded-lg bg-surface-subtle px-2.75",
-                values.unit === unit && !customUnit && "bg-primary",
+                "min-h-8.5 justify-center rounded-lg px-2.75",
+                values.unit === unit && !customUnit
+                  ? "bg-primary"
+                  : "bg-surface-subtle",
               )}
             >
               <Text
                 className={clsx(
-                  "text-xs font-semibold text-text-secondary",
-                  values.unit === unit && !customUnit && "text-white",
+                  "text-xs font-semibold",
+                  values.unit === unit && !customUnit
+                    ? "text-white"
+                    : "text-text-secondary",
                 )}
               >
                 {t(`inventory.units.${unit}`)}
@@ -506,6 +534,7 @@ export function CategoryListScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { token } = useAuth();
+  const { loadCategories, deleteCategory, updateCategory } = useShopData();
   const [items, setItems] = useState([]);
   const [search, setSearch] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
@@ -527,9 +556,10 @@ export function CategoryListScreen() {
       else setLoading(true);
       setError("");
       try {
-        const result = await api.getCategories(token, {
+        const result = await loadCategories({
           search: appliedSearch,
           includeInactive: true,
+          forceRefresh: refresh,
         });
         if (current === requestId.current) setItems(result || []);
       } catch (e) {
@@ -544,7 +574,7 @@ export function CategoryListScreen() {
         }
       }
     },
-    [token, appliedSearch, t],
+    [token, appliedSearch, loadCategories, t],
   );
 
   useFocusEffect(
@@ -574,30 +604,26 @@ export function CategoryListScreen() {
   };
 
   const remove = (item) =>
-    Alert.alert(
-      t("inventory.deleteCategory"),
-      t("inventory.deleteCategoryConfirm", { name: item.name }),
-      [
-        { text: t("common.back"), style: "cancel" },
-        {
-          text: t("inventory.delete"),
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await api.deleteCategory(token, item.id);
-              await load(true);
-            } catch (e) {
-              showValidationAlert(e, t("validation.alertTitle"));
-              setError(e.message);
-            }
-          },
-        },
-      ],
-    );
+    confirmDialog({
+      title: t("inventory.deleteCategory"),
+      message: t("inventory.deleteCategoryConfirm", { name: item.name }),
+      confirmText: t("inventory.delete"),
+      cancelText: t("common.back"),
+      destructive: true,
+      onConfirm: async () => {
+        try {
+          await deleteCategory(item.id);
+          await load(false);
+        } catch (e) {
+          showValidationAlert(e, t("validation.alertTitle"));
+          setError(e.message);
+        }
+      },
+    });
   const deactivate = async (item) => {
     try {
-      await api.updateCategory(token, item.id, { isActive: !item.isActive });
-      await load(true);
+      await updateCategory(item.id, { isActive: !item.isActive });
+      await load(false);
     } catch (e) {
       showValidationAlert(e, t("validation.alertTitle"));
       setError(e.message);
@@ -741,6 +767,7 @@ export function CategoryFormScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { token } = useAuth();
+  const { loadCategories, createCategory, updateCategory } = useShopData();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [icon, setIcon] = useState("");
@@ -748,11 +775,10 @@ export function CategoryFormScreen() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (id)
-      api
-        .getCategories(token, { includeInactive: true })
+    if (id && token)
+      loadCategories({ includeInactive: true })
         .then((items) => {
-          const item = items.find((c) => c.id === id);
+          const item = (items || []).find((c) => c.id === id);
           if (item) {
             setName(item.name);
             setDescription(item.description || "");
@@ -761,7 +787,7 @@ export function CategoryFormScreen() {
           }
         })
         .catch((e) => setError(e.message));
-  }, [id, token]);
+  }, [id, token, loadCategories]);
   const save = async () => {
     if (!name.trim()) {
       setError(t("inventory.categoryRequired"));
@@ -775,8 +801,8 @@ export function CategoryFormScreen() {
         icon: icon.trim(),
         image: image.trim(),
       };
-      if (id) await api.updateCategory(token, id, payload);
-      else await api.createCategory(token, payload);
+      if (id) await updateCategory(id, payload);
+      else await createCategory(payload);
       router.back();
     } catch (e) {
       showValidationAlert(e, t("validation.alertTitle"));
@@ -834,6 +860,13 @@ export function StockOperationScreen() {
   const router = useRouter();
   const segments = useSegments();
   const { token } = useAuth();
+  const {
+    queryInventoryProducts,
+    loadProductDetails,
+    stockIn,
+    stockOut,
+    adjustStock,
+  } = useShopData();
   const params = useLocalSearchParams();
   const operation = String(
     params.type || segments[segments.length - 1] || "in",
@@ -850,15 +883,22 @@ export function StockOperationScreen() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
+    if (!token) return;
     try {
-      const data = await api.getProducts(token, { limit: 100 });
-      setProducts(data.items);
-      if (id) setSelected(data.items.find((item) => item.id === id) || null);
+      const data = await queryInventoryProducts({ limit: 100 });
+      const items = data?.products || [];
+      setProducts(items);
+      if (id) {
+        const match =
+          items.find((item) => item.id === id) ||
+          (await loadProductDetails(id));
+        setSelected(match || null);
+      }
     } catch (e) {
       showValidationAlert(e, t("validation.alertTitle"));
       setError(e.message);
     }
-  }, [token, id]);
+  }, [token, id, queryInventoryProducts, loadProductDetails, t]);
   useFocusEffect(
     useCallback(() => {
       load();
@@ -897,9 +937,9 @@ export function StockOperationScreen() {
         reference: reference.trim(),
         ...(cost ? { purchaseCost: Number(cost) } : {}),
       };
-      if (operation === "in") await api.stockIn(token, payload);
-      else if (operation === "out") await api.stockOut(token, payload);
-      else await api.adjustStock(token, payload);
+      if (operation === "in") await stockIn(payload);
+      else if (operation === "out") await stockOut(payload);
+      else await adjustStock(payload);
       router.back();
     } catch (e) {
       showValidationAlert(e, t("validation.alertTitle"));
@@ -967,14 +1007,14 @@ export function StockOperationScreen() {
                 key={item}
                 onPress={() => setReason(item)}
                 className={clsx(
-                  "min-h-8.5 justify-center rounded-lg bg-surface-subtle px-2.75",
-                  reason === item && "bg-primary",
+                  "min-h-8.5 justify-center rounded-lg px-2.75",
+                  reason === item ? "bg-primary" : "bg-surface-subtle",
                 )}
               >
                 <Text
                   className={clsx(
-                    "text-xs font-semibold text-text-secondary",
-                    reason === item && "text-white",
+                    "text-xs font-semibold",
+                    reason === item ? "text-white" : "text-text-secondary",
                   )}
                 >
                   {t(`inventory.reasons.${item}`)}
@@ -1060,39 +1100,41 @@ export function ProductDetailsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { token } = useAuth();
+  const { loadProductDetails, archiveProduct } = useShopData();
   const { id } = useLocalSearchParams();
   const [item, setItem] = useState(null);
   const [error, setError] = useState("");
   const load = useCallback(async () => {
+    if (!token || !id) return;
     try {
-      setItem(await api.getProduct(token, id));
+      setItem(await loadProductDetails(String(id)));
     } catch (e) {
       showValidationAlert(e, t("validation.alertTitle"));
       setError(e.message);
     }
-  }, [token, id]);
+  }, [token, id, loadProductDetails, t]);
   useFocusEffect(
     useCallback(() => {
       load();
     }, [load]),
   );
   const archive = () =>
-    Alert.alert(t("inventory.archiveProduct"), t("inventory.archiveConfirm"), [
-      { text: t("common.back"), style: "cancel" },
-      {
-        text: t("inventory.archive"),
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await api.archiveProduct(token, id);
-            router.back();
-          } catch (e) {
-            showValidationAlert(e, t("validation.alertTitle"));
-            setError(e.message);
-          }
-        },
+    confirmDialog({
+      title: t("inventory.archiveProduct"),
+      message: t("inventory.archiveConfirm"),
+      confirmText: t("inventory.archive"),
+      cancelText: t("common.back"),
+      destructive: true,
+      onConfirm: async () => {
+        try {
+          await archiveProduct(String(id));
+          router.back();
+        } catch (e) {
+          showValidationAlert(e, t("validation.alertTitle"));
+          setError(e.message);
+        }
       },
-    ]);
+    });
   return (
     <Page title={t("inventory.productDetails")}>
       {!item ? (
@@ -1130,7 +1172,7 @@ export function ProductDetailsScreen() {
             />
             <Detail
               label={t("inventory.purchasePrice")}
-              value={`₹${item.purchasePrice}`}
+              value={item.purchasePrice != null ? `₹${item.purchasePrice}` : "—"}
             />
             <Detail
               label={t("inventory.minimumStock")}
@@ -1171,6 +1213,7 @@ export function ProductDetailsScreen() {
           />
           <Button
             secondary
+            danger
             label={t("inventory.archiveProduct")}
             onPress={archive}
           />
@@ -1196,6 +1239,7 @@ function Detail({ label, value }) {
 export function HistoryScreen() {
   const { t } = useTranslation();
   const { token } = useAuth();
+  const { loadStockHistory } = useShopData();
   const params = useLocalSearchParams();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -1210,13 +1254,11 @@ export function HistoryScreen() {
       else setLoading(true);
       setError("");
       try {
-        const data = await api.getStockHistory(token, {
-          limit: 100,
-          ...(params.productId
-            ? { productId: String(params.productId) }
-            : {}),
+        const list = await loadStockHistory({
+          productId: params.productId ? String(params.productId) : "",
+          forceRefresh: refresh,
         });
-        if (current === requestId.current) setItems(data.items || []);
+        if (current === requestId.current) setItems(list || []);
       } catch (e) {
         if (current === requestId.current) {
           showValidationAlert(e, t("validation.alertTitle"));
@@ -1229,7 +1271,7 @@ export function HistoryScreen() {
         }
       }
     },
-    [token, params.productId, t],
+    [token, params.productId, loadStockHistory, t],
   );
   useFocusEffect(
     useCallback(() => {
@@ -1297,6 +1339,7 @@ export function AlertsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { token } = useAuth();
+  const { loadAlerts } = useShopData();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -1310,8 +1353,8 @@ export function AlertsScreen() {
       else setLoading(true);
       setError("");
       try {
-        const data = await api.getAlerts(token, { limit: 100 });
-        if (current === requestId.current) setItems(data.items || []);
+        const list = await loadAlerts({ forceRefresh: refresh });
+        if (current === requestId.current) setItems(list || []);
       } catch (e) {
         if (current === requestId.current) setError(e.message);
       } finally {
@@ -1321,7 +1364,7 @@ export function AlertsScreen() {
         }
       }
     },
-    [token],
+    [token, loadAlerts],
   );
   useFocusEffect(
     useCallback(() => {
