@@ -46,3 +46,15 @@ example
 
 /plan/
 /plan/*
+
+
+# Android build outputs
+*.apk
+*.aab
+*.apks
+
+# Android generated build files
+android/app/build/
+android/build/
+
+/apk/
