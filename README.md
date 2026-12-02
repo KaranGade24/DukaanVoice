@@ -7,6 +7,30 @@ Multilingual Kirana and retail shop-management application powered by **Expo (Re
 - `backend/` — Express 5 REST API, Mongoose models, Zod validation, JWT authentication, standalone & replica-set MongoDB transaction handling, LangGraph/Gemini AI agent, and demo seed script.
 - `mobile/` — Expo Router + React Native (JavaScript) + NativeWind v5 + Tailwind CSS v4 + `i18next` (`en`, `hi`, `mr`) supporting Android, iOS, and Expo Web.
 
+## App Screenshots
+
+The screenshots below follow the shop setup and sign-in flow, then show the main app tabs.
+
+### Shop setup and sign-in
+
+| Shop registration | Login |
+| --- | --- |
+| <img src="screenShots/Shop-Registration.jpg" alt="Shop registration screen" width="220"><br>Register an owner account, enter shop details, and select a business category. | <img src="screenShots/Login-Screen.jpg" alt="Login screen" width="220"><br>Sign in to an existing shop account, with a voice-assistant prompt and a link to register a new shop. |
+
+### Main app
+
+| Home | Inventory |
+| --- | --- |
+| <img src="screenShots/Home-Dashboard.jpg" alt="Home dashboard screen" width="220"><br>Review today's sales, net margin, inventory and stock value, with shortcuts to common shop tasks. | <img src="screenShots/Inventory-Screen.jpg" alt="Inventory screen" width="220"><br>Search and filter products, check stock summaries, and access product and stock actions. |
+
+| Voice assistant | Reports |
+| --- | --- |
+| <img src="screenShots/Voice-Assistant-Screen.jpg" alt="Voice assistant screen" width="220"><br>Ask questions or give billing instructions by voice or text, with example prompts to get started. | <img src="screenShots/Reports-Screen.jpg" alt="Reports screen" width="220"><br>Choose a reporting period and review sales, collections, profit, bills, stock value, and payment methods. |
+
+| More |
+| --- |
+| <img src="screenShots/More-Screen.jpg" alt="More screen" width="220"><br>Open point of sale, sales history, customer khata, suppliers, purchases, supplier payments, language selection, and logout. |
+
 ## Prerequisites
 
 - **Node.js** `>= 20` and **npm**
