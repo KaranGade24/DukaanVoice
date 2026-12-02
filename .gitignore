@@ -58,3 +58,6 @@ android/app/build/
 android/build/
 
 /apk/
+
+
+buildCommands.md
